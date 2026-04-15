@@ -44,16 +44,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Se autenticado em /admin, verificar se e admin
+  // Se autenticado em /admin, verificar se e admin usando user_metadata (evita recursao RLS)
   if (request.nextUrl.pathname.startsWith('/admin') && user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('is_admin, role')
-      .eq('id', user.id)
-      .single()
-
-    // Verificar se e admin por is_admin OU role
-    const isAdmin = profile?.is_admin === true || profile?.role === 'admin'
+    const userMetadata = user.user_metadata || {}
+    const isAdmin = userMetadata.is_admin === true || userMetadata.role === 'admin'
     
     if (!isAdmin) {
       const url = request.nextUrl.clone()

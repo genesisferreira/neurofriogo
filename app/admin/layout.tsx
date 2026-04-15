@@ -14,14 +14,9 @@ export default async function AdminLayout({
     redirect('/auth/login')
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin, email, role')
-    .eq('id', user.id)
-    .single()
-
-  // Verificar se e admin por is_admin OU role
-  const isAdmin = profile?.is_admin === true || profile?.role === 'admin'
+  // Verificar se e admin usando user_metadata do JWT (evita recursao RLS)
+  const userMetadata = user.user_metadata || {}
+  const isAdmin = userMetadata.is_admin === true || userMetadata.role === 'admin'
   
   if (!isAdmin) {
     redirect('/')
@@ -30,7 +25,7 @@ export default async function AdminLayout({
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
       <div className="flex">
-        <AdminSidebar email={profile.email || user.email || ''} />
+        <AdminSidebar email={user.email || ''} />
         <main className="flex-1 p-6 lg:p-8">
           {children}
         </main>
