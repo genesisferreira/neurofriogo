@@ -34,7 +34,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   // Rotas publicas que nao precisam de autenticacao
-  const publicRoutes = ['/auth/login', '/auth/cadastro', '/auth/callback', '/auth/error']
+  const publicRoutes = ['/auth/login', '/auth/cadastro', '/auth/callback', '/auth/error', '/setup', '/api/admin/setup']
   const isPublicRoute = publicRoutes.some(route => request.nextUrl.pathname.startsWith(route))
 
   // Se nao esta logado e nao esta em rota publica, redirecionar para login

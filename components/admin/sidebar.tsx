@@ -10,7 +10,8 @@ import {
   Snowflake, 
   Users, 
   LogOut,
-  ChevronLeft
+  ChevronLeft,
+  UserCog
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -19,6 +20,7 @@ const navItems = [
   { href: '/admin/compressores', label: 'Compressores', icon: Thermometer },
   { href: '/admin/tunel', label: 'Tunel', icon: Snowflake },
   { href: '/admin/usuarios', label: 'Usuarios', icon: Users },
+  { href: '/admin/perfil', label: 'Meu Perfil', icon: UserCog },
 ]
 
 export function AdminSidebar({ email }: { email: string }) {
