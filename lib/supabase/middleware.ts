@@ -33,8 +33,12 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Proteger rotas /admin - redirecionar para login se nao autenticado
-  if (request.nextUrl.pathname.startsWith('/admin') && !user) {
+  // Rotas publicas que nao precisam de autenticacao
+  const publicRoutes = ['/auth/login', '/auth/cadastro', '/auth/callback', '/auth/error']
+  const isPublicRoute = publicRoutes.some(route => request.nextUrl.pathname.startsWith(route))
+
+  // Se nao esta logado e nao esta em rota publica, redirecionar para login
+  if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     return NextResponse.redirect(url)
