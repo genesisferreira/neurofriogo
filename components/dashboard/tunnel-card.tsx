@@ -1,17 +1,39 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Snowflake, Clock, Zap, Save, Loader2, AlertCircle, CheckCircle } from "lucide-react"
+import { Snowflake, Clock, Zap, Save, Loader2, AlertCircle, CheckCircle, ChevronRight } from "lucide-react"
 import { useHistory } from "@/contexts/history-context"
-import { useCategoriasTunel } from "@/hooks/use-categorias-tunel"
 import { useToast } from "@/components/ui/toast-notification"
+import { createClient } from "@/lib/supabase/client"
+
+interface Subitem {
+  id: string
+  categoria_id: string
+  nome: string
+  tempo_congelamento: number
+  consumo_kwh_kg: number
+  ativo: boolean
+}
+
+interface Categoria {
+  id: string
+  chave: string
+  nome: string
+  tempo_base: number
+  fator: number
+  ativo: boolean
+  subitens?: Subitem[]
+}
 
 export function TunnelCard() {
+  const [categorias, setCategorias] = useState<Categoria[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [categoriaId, setCategoriaId] = useState<string>("")
+  const [subitemId, setSubitemId] = useState<string>("")
   const [item, setItem] = useState("")
   const [quantidade, setQuantidade] = useState<string>("")
   const [resultado, setResultado] = useState<{ tempo: number; consumo: number } | null>(null)
@@ -20,10 +42,50 @@ export function TunnelCard() {
   const [showResult, setShowResult] = useState(false)
   const [errors, setErrors] = useState<{ quantidade?: string }>({})
   const { addRecord } = useHistory()
-  const { categorias, isLoading } = useCategoriasTunel()
   const { showToast } = useToast()
+  const supabase = createClient()
 
-  const categoriaAtual = categorias.find(c => c.id === categoriaId)
+  useEffect(() => {
+    fetchData()
+  }, [])
+
+  const fetchData = async () => {
+    setIsLoading(true)
+    
+    const { data: cats } = await supabase
+      .from("categorias_tunel")
+      .select("*")
+      .eq("ativo", true)
+      .order("nome")
+
+    const { data: subs } = await supabase
+      .from("subitens_tunel")
+      .select("*")
+      .eq("ativo", true)
+      .order("nome")
+
+    if (cats) {
+      const categoriasComSubitens = cats.map((cat: Categoria) => ({
+        ...cat,
+        subitens: (subs || []).filter((sub: Subitem) => sub.categoria_id === cat.id)
+      }))
+      setCategorias(categoriasComSubitens)
+    }
+    
+    setIsLoading(false)
+  }
+
+  const categoriaAtual = useMemo(() => {
+    return categorias.find(c => c.id === categoriaId)
+  }, [categorias, categoriaId])
+
+  const subitensDisponiveis = useMemo(() => {
+    return categoriaAtual?.subitens || []
+  }, [categoriaAtual])
+
+  const subitemAtual = useMemo(() => {
+    return subitensDisponiveis.find(s => s.id === subitemId)
+  }, [subitensDisponiveis, subitemId])
 
   const validateInputs = (): boolean => {
     const newErrors: { quantidade?: string } = {}
@@ -39,7 +101,7 @@ export function TunnelCard() {
     } else if (qtd <= 0) {
       newErrors.quantidade = "Quantidade deve ser maior que 0"
     } else if (qtd > 10000) {
-      newErrors.quantidade = "Quantidade máxima: 10.000 kg"
+      newErrors.quantidade = "Quantidade maxima: 10.000 kg"
     }
 
     setErrors(newErrors)
@@ -50,9 +112,14 @@ export function TunnelCard() {
     if (!resultado || !categoriaAtual) return
 
     setIsSaving(true)
+    
+    const label = subitemAtual 
+      ? `${categoriaAtual.nome} - ${subitemAtual.nome}`
+      : categoriaAtual.nome
+
     const success = await addRecord({
       type: "tunel",
-      label: categoriaAtual.nome,
+      label,
       value: resultado.consumo.toString(),
       unit: "kWh",
       details: `${item || "Item"} (${quantidade} kg) | ${resultado.tempo} min`,
@@ -60,9 +127,9 @@ export function TunnelCard() {
     setIsSaving(false)
 
     if (success) {
-      showToast("Cálculo salvo no histórico!", "success")
+      showToast("Calculo salvo no historico!", "success")
     } else {
-      showToast("Erro ao salvar. Faça login para persistir dados.", "error")
+      showToast("Erro ao salvar. Faca login para persistir dados.", "error")
     }
   }
 
@@ -73,20 +140,38 @@ export function TunnelCard() {
     setIsCalculating(true)
     setShowResult(false)
 
-    // Simula processamento
     await new Promise(resolve => setTimeout(resolve, 300))
 
     const qtd = parseFloat(quantidade)
-    const consumo = categoriaAtual.fator * qtd
+    let tempo: number
+    let consumoKwhKg: number
+
+    // Usa valores do subitem se selecionado, senao usa da categoria
+    if (subitemAtual) {
+      tempo = subitemAtual.tempo_congelamento
+      consumoKwhKg = subitemAtual.consumo_kwh_kg
+    } else {
+      tempo = categoriaAtual.tempo_base
+      consumoKwhKg = categoriaAtual.fator
+    }
+
+    const consumo = consumoKwhKg * qtd
 
     setResultado({
-      tempo: categoriaAtual.tempo_base,
+      tempo,
       consumo: parseFloat(consumo.toFixed(4)),
     })
     setShowResult(true)
     setIsCalculating(false)
 
-    showToast(`Consumo calculado: ${consumo.toFixed(4)} kWh`, "success")
+    showToast(`Consumo calculado: ${consumo.toFixed(2)} kWh`, "success")
+  }
+
+  const handleCategoriaChange = (value: string) => {
+    setCategoriaId(value)
+    setSubitemId("") // Reset subitem ao trocar categoria
+    setResultado(null)
+    setShowResult(false)
   }
 
   const handleQuantidadeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,7 +209,7 @@ export function TunnelCard() {
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
           <Snowflake className="h-5 w-5 text-cyan-400" />
-          Túnel de Congelamento
+          Tunel de Congelamento
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -133,11 +218,7 @@ export function TunnelCard() {
           <label className="text-sm text-muted-foreground">Categoria</label>
           <Select 
             value={categoriaId} 
-            onValueChange={(val) => {
-              setCategoriaId(val)
-              setResultado(null)
-              setShowResult(false)
-            }}
+            onValueChange={handleCategoriaChange}
           >
             <SelectTrigger className="bg-background/50 border-white/10 transition-all duration-300 hover:border-cyan-500/50">
               <SelectValue placeholder="Selecione a categoria" />
@@ -145,19 +226,48 @@ export function TunnelCard() {
             <SelectContent>
               {categorias.map((cat) => (
                 <SelectItem key={cat.id} value={cat.id}>
-                  {cat.nome}
+                  {cat.nome} {cat.subitens && cat.subitens.length > 0 && `(${cat.subitens.length} itens)`}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
-        {/* Input de Item */}
+        {/* Seletor de Subitem - aparece se a categoria tem subitens */}
+        {subitensDisponiveis.length > 0 && (
+          <div className="space-y-2 animate-fade-in" style={{ animationDelay: "0.15s" }}>
+            <label className="text-sm text-muted-foreground">
+              Item especifico <span className="text-cyan-400/60">(calculo mais preciso)</span>
+            </label>
+            <Select 
+              value={subitemId} 
+              onValueChange={(val) => {
+                setSubitemId(val)
+                setResultado(null)
+                setShowResult(false)
+              }}
+            >
+              <SelectTrigger className="bg-background/50 border-white/10 transition-all duration-300 hover:border-cyan-500/50">
+                <SelectValue placeholder="Usar valores padrao da categoria" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Usar valores padrao da categoria</SelectItem>
+                {subitensDisponiveis.map((sub) => (
+                  <SelectItem key={sub.id} value={sub.id}>
+                    {sub.nome} ({sub.tempo_congelamento}min | {sub.consumo_kwh_kg} kWh/kg)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {/* Input de Item (descricao livre) */}
         <div className="space-y-2 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-          <label className="text-sm text-muted-foreground">Item (descrição)</label>
+          <label className="text-sm text-muted-foreground">Descricao (opcional)</label>
           <Input
             type="text"
-            placeholder="Ex: Filé de frango"
+            placeholder="Ex: Lote 123"
             value={item}
             onChange={(e) => setItem(e.target.value)}
             className="bg-background/50 border-white/10 transition-all duration-300 hover:border-cyan-500/50"
@@ -183,9 +293,33 @@ export function TunnelCard() {
               {errors.quantidade}
             </p>
           ) : (
-            <p className="text-xs text-slate-500">Máximo: 10.000 kg</p>
+            <p className="text-xs text-slate-500">Maximo: 10.000 kg</p>
           )}
         </div>
+
+        {/* Info dos valores que serao usados */}
+        {categoriaAtual && !showResult && (
+          <div className="p-3 bg-slate-800/30 rounded-lg border border-cyan-500/20 animate-fade-in">
+            <div className="flex items-center gap-2 text-sm text-cyan-200/70">
+              <ChevronRight className="w-4 h-4 text-cyan-400" />
+              <span>
+                {subitemAtual ? (
+                  <>
+                    <span className="text-white font-medium">{subitemAtual.nome}</span>
+                    {" - "}
+                    {subitemAtual.tempo_congelamento}min | {subitemAtual.consumo_kwh_kg} kWh/kg
+                  </>
+                ) : (
+                  <>
+                    <span className="text-white font-medium">{categoriaAtual.nome}</span>
+                    {" (padrao) - "}
+                    {categoriaAtual.tempo_base}min | {categoriaAtual.fator} kWh/kg
+                  </>
+                )}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Botao Calcular */}
         <Button
@@ -210,7 +344,7 @@ export function TunnelCard() {
           <div className="mt-4 p-4 rounded-lg bg-cyan-500/10 border border-cyan-500/30 space-y-3 animate-bounce-in">
             <div className="flex items-center gap-2 text-emerald-400 text-sm mb-2">
               <CheckCircle className="w-4 h-4" />
-              Cálculo realizado com sucesso
+              Calculo realizado com sucesso
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-muted-foreground">
@@ -230,11 +364,12 @@ export function TunnelCard() {
                 {resultado.consumo} <span className="text-sm font-normal">kWh</span>
               </span>
             </div>
-            {item && (
-              <div className="pt-2 border-t border-white/10 text-sm text-muted-foreground">
-                Item: <span className="text-foreground">{item}</span> ({quantidade} kg)
-              </div>
-            )}
+            <div className="pt-2 border-t border-white/10 text-sm text-muted-foreground">
+              <span className="text-foreground font-medium">
+                {subitemAtual ? `${categoriaAtual?.nome} - ${subitemAtual.nome}` : categoriaAtual?.nome}
+              </span>
+              {item && ` | ${item}`} | {quantidade} kg
+            </div>
             <Button
               onClick={handleSave}
               disabled={isSaving}
@@ -250,18 +385,10 @@ export function TunnelCard() {
               ) : (
                 <>
                   <Save className="w-4 h-4 mr-2" />
-                  Salvar no Histórico
+                  Salvar no Historico
                 </>
               )}
             </Button>
-          </div>
-        )}
-
-        {/* Info da categoria selecionada */}
-        {categoriaAtual && !showResult && (
-          <div className="text-xs text-muted-foreground flex justify-between animate-fade-in">
-            <span>Tempo base: {categoriaAtual.tempo_base} min</span>
-            <span>Fator: {categoriaAtual.fator}</span>
           </div>
         )}
       </CardContent>
