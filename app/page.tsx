@@ -4,6 +4,7 @@ import { CompressorCard } from "@/components/dashboard/compressor-card"
 import { MonitoringCard } from "@/components/dashboard/monitoring-card"
 import { EnergyChart } from "@/components/dashboard/energy-chart"
 import { KPISidebar } from "@/components/dashboard/kpi-sidebar"
+import { TunnelCard } from "@/components/dashboard/tunnel-card"
 
 export default function Dashboard() {
   return (
@@ -16,9 +17,14 @@ export default function Dashboard() {
           {/* Main Content - 3 columns */}
           <div className="lg:col-span-3 space-y-6">
             {/* Top Cards Grid */}
-            <div className="grid grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 gap-6">
               <ThermalCard />
               <CompressorCard />
+            </div>
+            
+            {/* Second Row */}
+            <div className="grid grid-cols-2 gap-6">
+              <TunnelCard />
               <MonitoringCard />
             </div>
             
@@ -53,6 +59,7 @@ export default function Dashboard() {
           {/* Cards Stacked */}
           <ThermalCard />
           <CompressorCard />
+          <TunnelCard />
           <MonitoringCard />
           <EnergyChart />
         </div>
