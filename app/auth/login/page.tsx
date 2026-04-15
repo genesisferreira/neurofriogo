@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import Image from 'next/image'
+import { Shield, User } from 'lucide-react'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -30,23 +31,33 @@ export default function LoginPage() {
       })
       if (error) throw error
       
-      // Verificar se e admin
+      // Verificar role do usuario
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
         const { data: profile } = await supabase
           .from('profiles')
-          .select('is_admin')
+          .select('is_admin, role')
           .eq('id', user.id)
           .single()
         
-        if (profile?.is_admin) {
+        if (profile?.is_admin || profile?.role === 'admin') {
           router.push('/admin')
         } else {
           router.push('/')
         }
       }
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'Erro ao fazer login')
+      if (error instanceof Error) {
+        if (error.message.includes('Invalid login credentials')) {
+          setError('Email ou senha incorretos')
+        } else if (error.message.includes('Email not confirmed')) {
+          setError('Por favor, confirme seu email antes de fazer login')
+        } else {
+          setError(error.message)
+        }
+      } else {
+        setError('Erro ao fazer login')
+      }
     } finally {
       setIsLoading(false)
     }
@@ -56,7 +67,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center gap-6">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <Image
               src="/images/logo.jpeg"
               alt="Neuro Frigo Carga"
@@ -65,13 +76,16 @@ export default function LoginPage() {
               className="rounded-lg"
             />
             <span className="text-2xl font-bold text-white">Neuro Frigo Carga</span>
-          </div>
+          </Link>
           
           <Card className="w-full bg-slate-900/80 border-blue-500/30 backdrop-blur-sm">
             <CardHeader>
-              <CardTitle className="text-2xl text-white">Login Admin</CardTitle>
+              <CardTitle className="text-2xl text-white flex items-center gap-2">
+                <Shield className="w-6 h-6 text-blue-400" />
+                Login
+              </CardTitle>
               <CardDescription className="text-blue-200/70">
-                Entre com suas credenciais de administrador
+                Entre com suas credenciais para acessar o sistema
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -82,7 +96,7 @@ export default function LoginPage() {
                     <Input
                       id="email"
                       type="email"
-                      placeholder="admin@exemplo.com"
+                      placeholder="seu@email.com"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -111,10 +125,33 @@ export default function LoginPage() {
                     {isLoading ? 'Entrando...' : 'Entrar'}
                   </Button>
                 </div>
-                <div className="mt-4 text-center text-sm text-blue-200/70">
-                  <Link href="/" className="underline underline-offset-4 hover:text-blue-300">
-                    Voltar ao Dashboard
-                  </Link>
+                
+                {/* Info sobre roles */}
+                <div className="mt-6 p-4 bg-slate-800/50 rounded-lg border border-blue-500/20">
+                  <h4 className="text-sm font-medium text-blue-200 mb-2">Niveis de Acesso:</h4>
+                  <div className="space-y-2 text-sm text-slate-300">
+                    <div className="flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-orange-400" />
+                      <span><strong className="text-orange-400">Admin:</strong> Acesso total ao sistema</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4 text-blue-400" />
+                      <span><strong className="text-blue-400">Usuario:</strong> Apenas calculos</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-4 text-center text-sm text-blue-200/70 space-y-2">
+                  <div>
+                    <Link href="/auth/cadastro" className="underline underline-offset-4 hover:text-blue-300">
+                      Criar nova conta
+                    </Link>
+                  </div>
+                  <div>
+                    <Link href="/" className="underline underline-offset-4 hover:text-blue-300">
+                      Voltar ao Dashboard
+                    </Link>
+                  </div>
                 </div>
               </form>
             </CardContent>

@@ -44,11 +44,14 @@ export async function updateSession(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/admin') && user) {
     const { data: profile } = await supabase
       .from('profiles')
-      .select('is_admin')
+      .select('is_admin, role')
       .eq('id', user.id)
       .single()
 
-    if (!profile?.is_admin) {
+    // Verificar se e admin por is_admin OU role
+    const isAdmin = profile?.is_admin === true || profile?.role === 'admin'
+    
+    if (!isAdmin) {
       const url = request.nextUrl.clone()
       url.pathname = '/'
       return NextResponse.redirect(url)

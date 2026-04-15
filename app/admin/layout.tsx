@@ -16,11 +16,14 @@ export default async function AdminLayout({
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('is_admin, email')
+    .select('is_admin, email, role')
     .eq('id', user.id)
     .single()
 
-  if (!profile?.is_admin) {
+  // Verificar se e admin por is_admin OU role
+  const isAdmin = profile?.is_admin === true || profile?.role === 'admin'
+  
+  if (!isAdmin) {
     redirect('/')
   }
 
