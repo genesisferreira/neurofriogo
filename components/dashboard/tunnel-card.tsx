@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Snowflake, Clock, Zap } from "lucide-react"
+import { Snowflake, Clock, Zap, Save } from "lucide-react"
+import { useHistory } from "@/contexts/history-context"
 
 // Categorias com tempo (minutos) e fator de consumo
 const CATEGORIAS = {
@@ -29,6 +30,20 @@ export function TunnelCard() {
   const [item, setItem] = useState("")
   const [quantidade, setQuantidade] = useState<number>(0)
   const [resultado, setResultado] = useState<{ tempo: number; consumo: number } | null>(null)
+  const { addRecord } = useHistory()
+
+  const handleSave = () => {
+    if (resultado && categoria) {
+      const cat = CATEGORIAS[categoria]
+      addRecord({
+        type: "tunel",
+        label: cat.nome,
+        value: resultado.consumo.toString(),
+        unit: "kWh",
+        details: `${item || "Item"} (${quantidade} kg) | ${resultado.tempo} min`,
+      })
+    }
+  }
 
   const calcular = () => {
     if (!categoria || quantidade <= 0) return
@@ -130,6 +145,13 @@ export function TunnelCard() {
                 Item: <span className="text-foreground">{item}</span> ({quantidade} kg)
               </div>
             )}
+            <Button
+              onClick={handleSave}
+              className="w-full mt-3 bg-emerald-600 hover:bg-emerald-500 text-white"
+            >
+              <Save className="w-4 h-4 mr-2" />
+              Salvar no Historico
+            </Button>
           </div>
         )}
 

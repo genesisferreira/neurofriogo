@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Thermometer, Zap, Plus, X, AlertTriangle } from "lucide-react"
+import { Thermometer, Zap, Plus, X, AlertTriangle, Save } from "lucide-react"
+import { useHistory } from "@/contexts/history-context"
 
 // Base de dados dos compressores
 // Formato: modelo (kcal_resfriado / kcal_congelado / kW_resfriado / kW_congelado)
@@ -41,6 +42,19 @@ export function CompressorCard() {
   const [type, setType] = useState<CompressorType>("resfriado")
   const [selectedCompressors, setSelectedCompressors] = useState<string[]>([])
   const [currentSelection, setCurrentSelection] = useState<string>("")
+  const { addRecord } = useHistory()
+
+  const handleSave = () => {
+    if (selectedCompressors.length > 0 && totals.totalKcal > 0) {
+      addRecord({
+        type: "compressor",
+        label: `${selectedCompressors.length} Compressor(es)`,
+        value: totals.totalKcal.toLocaleString("pt-BR"),
+        unit: "kcal/h",
+        details: `${type === "resfriado" ? "Resfriado" : "Congelado"} | ${totals.totalKw.toFixed(2)} kW`,
+      })
+    }
+  }
 
   const addCompressor = () => {
     if (currentSelection && selectedCompressors.length < 6 && !selectedCompressors.includes(currentSelection)) {
@@ -210,6 +224,17 @@ export function CompressorCard() {
             </div>
           </div>
         </div>
+
+        {/* Botao Salvar */}
+        {selectedCompressors.length > 0 && (
+          <button
+            onClick={handleSave}
+            className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition-all duration-300 flex items-center justify-center gap-2"
+          >
+            <Save className="w-4 h-4" />
+            Salvar no Historico
+          </button>
+        )}
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import { MonitoringCard } from "@/components/dashboard/monitoring-card"
 import { EnergyChart } from "@/components/dashboard/energy-chart"
 import { KPISidebar } from "@/components/dashboard/kpi-sidebar"
 import { TunnelCard } from "@/components/dashboard/tunnel-card"
+import { HistoryCard } from "@/components/dashboard/history-card"
 
 export default function Dashboard() {
   return (
@@ -30,6 +31,9 @@ export default function Dashboard() {
             
             {/* Energy Chart */}
             <EnergyChart />
+
+            {/* History */}
+            <HistoryCard />
           </div>
           
           {/* Sidebar KPIs - 1 column */}
@@ -62,6 +66,7 @@ export default function Dashboard() {
           <TunnelCard />
           <MonitoringCard />
           <EnergyChart />
+          <HistoryCard />
         </div>
       </main>
 

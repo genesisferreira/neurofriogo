@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Calculator, CheckCircle, AlertCircle } from "lucide-react"
+import { Calculator, CheckCircle, AlertCircle, Save } from "lucide-react"
+import { useHistory } from "@/contexts/history-context"
 
 // Tabelas de carga térmica por tipo e área (m²)
 const THERMAL_TABLES: Record<string, Record<number, number>> = {
@@ -120,6 +121,7 @@ export function ThermalCard() {
   const [area, setArea] = useState("")
   const [tipo, setTipo] = useState("carnes")
   const [result, setResult] = useState<{ kcal: number; isValid: boolean; message: string } | null>(null)
+  const { addRecord } = useHistory()
 
   const handleCalculate = () => {
     const areaNum = parseFloat(area) || 0
@@ -129,6 +131,18 @@ export function ThermalCard() {
     }
     const calculo = calcularCargaTermica(areaNum, tipo)
     setResult(calculo)
+  }
+
+  const handleSave = () => {
+    if (result && result.isValid) {
+      addRecord({
+        type: "camara",
+        label: TIPO_LABELS[tipo],
+        value: result.kcal.toLocaleString("pt-BR"),
+        unit: "kcal/h",
+        details: `Area: ${area} m²`,
+      })
+    }
   }
 
   return (
@@ -207,12 +221,23 @@ export function ThermalCard() {
           </div>
         )}
         
-        <button
-          onClick={handleCalculate}
-          className="w-full py-3 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold rounded-lg transition-all duration-300 glow-blue"
-        >
-          Calcular
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={handleCalculate}
+            className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold rounded-lg transition-all duration-300 glow-blue"
+          >
+            Calcular
+          </button>
+          {result && result.isValid && (
+            <button
+              onClick={handleSave}
+              className="px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition-all duration-300 flex items-center gap-2"
+              title="Salvar no historico"
+            >
+              <Save className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

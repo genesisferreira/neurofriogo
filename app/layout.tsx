@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { HistoryProvider } from '@/contexts/history-context'
 import './globals.css'
 
 const geistSans = Geist({ 
@@ -37,7 +38,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="bg-background">
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
-        {children}
+        <HistoryProvider>
+          {children}
+        </HistoryProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
