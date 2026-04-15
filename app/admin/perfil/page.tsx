@@ -85,6 +85,13 @@ export default function PerfilPage() {
     setIsLoading(true)
     setMessage(null)
 
+    // Validar senha atual
+    if (!currentPassword) {
+      setMessage({ type: "error", text: "Digite sua senha atual" })
+      setIsLoading(false)
+      return
+    }
+
     if (newPassword !== confirmPassword) {
       setMessage({ type: "error", text: "As senhas nao coincidem" })
       setIsLoading(false)
@@ -100,6 +107,27 @@ export default function PerfilPage() {
     const supabase = createClient()
 
     try {
+      // Primeiro verificar a senha atual fazendo re-autenticacao
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user?.email) {
+        setMessage({ type: "error", text: "Erro ao obter dados do usuario" })
+        setIsLoading(false)
+        return
+      }
+
+      // Tentar fazer login com a senha atual para validar
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      })
+
+      if (signInError) {
+        setMessage({ type: "error", text: "Senha atual incorreta" })
+        setIsLoading(false)
+        return
+      }
+
+      // Se a senha atual estiver correta, atualizar para a nova
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       })
@@ -113,7 +141,7 @@ export default function PerfilPage() {
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
-      setMessage({ type: "success", text: "Senha atualizada com sucesso!" })
+      setMessage({ type: "success", text: "Senha alterada com sucesso!" })
     } catch (err) {
       setMessage({ type: "error", text: "Erro ao atualizar senha" })
     }
@@ -231,6 +259,20 @@ export default function PerfilPage() {
 
           <form onSubmit={handleUpdatePassword} className="space-y-4">
             <div>
+              <label className="block text-sm text-blue-200 mb-1">Senha atual</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-400" />
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Digite sua senha atual"
+                  className="w-full pl-10 pr-4 py-3 bg-slate-800/50 border border-orange-500/30 rounded-lg text-white placeholder:text-slate-400 focus:outline-none focus:border-orange-400 transition-colors"
+                />
+              </div>
+            </div>
+
+            <div>
               <label className="block text-sm text-blue-200 mb-1">Nova senha</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400" />
@@ -260,7 +302,7 @@ export default function PerfilPage() {
 
             <button
               type="submit"
-              disabled={isLoading || !newPassword || !confirmPassword}
+              disabled={isLoading || !currentPassword || !newPassword || !confirmPassword}
               className="w-full py-3 bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
             >
               {isLoading ? (
