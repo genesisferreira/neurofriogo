@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Neuro Frigo Carga - Dark Futuristic Theme */
+  --background: oklch(0.12 0.02 250);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.15 0.03 250);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.15 0.03 250);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.65 0.2 250);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.2 0.03 250);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.25 0.02 250);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.7 0.2 45);
+  --accent-foreground: oklch(0.1 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.95 0 0);
+  --border: oklch(0.3 0.05 250);
+  --input: oklch(0.2 0.03 250);
+  --ring: oklch(0.65 0.2 250);
+  --chart-1: oklch(0.65 0.2 250);
+  --chart-2: oklch(0.7 0.2 45);
+  --chart-3: oklch(0.5 0.15 250);
+  --chart-4: oklch(0.6 0.18 200);
+  --chart-5: oklch(0.75 0.15 45);
+  --radius: 0.75rem;
+  
+  /* Custom Neuro Frigo colors */
+  --neon-blue: oklch(0.7 0.2 250);
+  --neon-blue-glow: oklch(0.6 0.25 250);
+  --deep-blue: oklch(0.2 0.05 250);
+  --cta-orange: oklch(0.7 0.2 45);
+  --cta-orange-glow: oklch(0.65 0.25 35);
+  --dark-bg: oklch(0.08 0.02 250);
+  --card-bg: oklch(0.12 0.04 250);
+  --card-border: oklch(0.35 0.1 250);
+}
+
+@theme inline {
+  --font-sans: 'Geist', 'Geist Fallback', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback', monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  
+  /* Neuro Frigo custom colors */
+  --color-neon-blue: var(--neon-blue);
+  --color-neon-blue-glow: var(--neon-blue-glow);
+  --color-deep-blue: var(--deep-blue);
+  --color-cta-orange: var(--cta-orange);
+  --color-cta-orange-glow: var(--cta-orange-glow);
+  --color-dark-bg: var(--dark-bg);
+  --color-card-bg: var(--card-bg);
+  --color-card-border: var(--card-border);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Neon glow effects */
+.glow-blue {
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.5), 0 0 40px rgba(59, 130, 246, 0.3), inset 0 0 20px rgba(59, 130, 246, 0.1);
+}
+
+.glow-orange {
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.5), 0 0 40px rgba(249, 115, 22, 0.3);
+}
+
+.glow-border {
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  box-shadow: 0 0 15px rgba(59, 130, 246, 0.2), inset 0 0 15px rgba(59, 130, 246, 0.05);
+}
+
+.text-glow {
+  text-shadow: 0 0 10px rgba(59, 130, 246, 0.8), 0 0 20px rgba(59, 130, 246, 0.5);
+}
+
+.text-glow-orange {
+  text-shadow: 0 0 10px rgba(249, 115, 22, 0.8), 0 0 20px rgba(249, 115, 22, 0.5);
+}
+
+/* Background gradient */
+.bg-neuro {
+  background: radial-gradient(ellipse at top, rgba(30, 58, 138, 0.3) 0%, transparent 50%),
+              radial-gradient(ellipse at bottom right, rgba(30, 64, 175, 0.2) 0%, transparent 40%),
+              linear-gradient(to bottom, #030712 0%, #0a1628 50%, #030712 100%);
+}
+
+/* Card glass effect */
+.card-glass {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.7) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+/* Animated border glow */
+@keyframes borderGlow {
+  0%, 100% { border-color: rgba(59, 130, 246, 0.3); }
+  50% { border-color: rgba(59, 130, 246, 0.6); }
+}
+
+.animate-border-glow {
+  animation: borderGlow 3s ease-in-out infinite;
+}
+
+/* Stars background */
+.stars-bg {
+  background-image: 
+    radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.3), transparent),
+    radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.2), transparent),
+    radial-gradient(1px 1px at 90px 40px, rgba(255,255,255,0.4), transparent),
+    radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.2), transparent),
+    radial-gradient(1px 1px at 230px 80px, rgba(255,255,255,0.3), transparent),
+    radial-gradient(2px 2px at 300px 150px, rgba(255,255,255,0.2), transparent),
+    radial-gradient(1px 1px at 400px 60px, rgba(255,255,255,0.4), transparent),
+    radial-gradient(2px 2px at 500px 180px, rgba(255,255,255,0.2), transparent);
+  background-size: 550px 200px;
+}
