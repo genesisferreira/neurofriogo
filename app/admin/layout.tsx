@@ -26,8 +26,10 @@ export default async function AdminLayout({
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
       <div className="flex">
         <AdminSidebar email={user.email || ''} />
-        <main className="flex-1 p-6 lg:p-8">
-          {children}
+        <main className="flex-1 min-w-0 p-4 pt-16 lg:pt-6 lg:p-8 overflow-x-hidden">
+          <div className="max-w-full">
+            {children}
+          </div>
         </main>
       </div>
     </div>

@@ -216,21 +216,30 @@ export function TunnelCard() {
         {/* Seletor de Categoria */}
         <div className="space-y-2 animate-fade-in" style={{ animationDelay: "0.1s" }}>
           <label className="text-sm text-muted-foreground">Categoria</label>
-          <Select 
-            value={categoriaId} 
-            onValueChange={handleCategoriaChange}
-          >
-            <SelectTrigger className="bg-background/50 border-white/10 transition-all duration-300 hover:border-cyan-500/50">
-              <SelectValue placeholder="Selecione a categoria" />
-            </SelectTrigger>
-            <SelectContent>
-              {categorias.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id}>
-                  {cat.nome} {cat.subitens && cat.subitens.length > 0 && `(${cat.subitens.length} itens)`}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {categorias.length === 0 ? (
+            <div className="p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+              <p className="text-sm text-yellow-300 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4" />
+                Nenhuma categoria disponivel no momento
+              </p>
+            </div>
+          ) : (
+            <Select 
+              value={categoriaId} 
+              onValueChange={handleCategoriaChange}
+            >
+              <SelectTrigger className="bg-background/50 border-white/10 transition-all duration-300 hover:border-cyan-500/50">
+                <SelectValue placeholder="Selecione a categoria" />
+              </SelectTrigger>
+              <SelectContent>
+                {categorias.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.nome} {cat.subitens && cat.subitens.length > 0 && `(${cat.subitens.length} itens)`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         {/* Seletor de Subitem - aparece se a categoria tem subitens */}
@@ -240,9 +249,9 @@ export function TunnelCard() {
               Item especifico <span className="text-cyan-400/60">(calculo mais preciso)</span>
             </label>
             <Select 
-              value={subitemId} 
+              value={subitemId || "default"} 
               onValueChange={(val) => {
-                setSubitemId(val)
+                setSubitemId(val === "default" ? "" : val)
                 setResultado(null)
                 setShowResult(false)
               }}
@@ -251,7 +260,7 @@ export function TunnelCard() {
                 <SelectValue placeholder="Usar valores padrao da categoria" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Usar valores padrao da categoria</SelectItem>
+                <SelectItem value="default">Usar valores padrao da categoria</SelectItem>
                 {subitensDisponiveis.map((sub) => (
                   <SelectItem key={sub.id} value={sub.id}>
                     {sub.nome} ({sub.tempo_congelamento}min | {sub.consumo_kwh_kg} kWh/kg)
@@ -389,6 +398,14 @@ export function TunnelCard() {
                 </>
               )}
             </Button>
+            
+            {/* Mensagem sobre IA */}
+            <div className="mt-4 p-3 bg-gradient-to-r from-blue-600/20 to-cyan-600/20 rounded-lg border border-blue-500/30 animate-fade-in">
+              <p className="text-sm text-cyan-200 text-center">
+                <span className="text-cyan-400 font-semibold">Tunel de congelamento com IA</span> reduz em ate{" "}
+                <span className="text-orange-400 font-bold">30%</span> o tempo de congelamento
+              </p>
+            </div>
           </div>
         )}
       </CardContent>
