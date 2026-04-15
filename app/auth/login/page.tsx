@@ -67,7 +67,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center gap-6">
-          <Link href="/" className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <Image
               src="/images/logo.jpeg"
               alt="Neuro Frigo Carga"
@@ -76,7 +76,7 @@ export default function LoginPage() {
               className="rounded-lg"
             />
             <span className="text-2xl font-bold text-white">Neuro Frigo Carga</span>
-          </Link>
+          </div>
           
           <Card className="w-full bg-slate-900/80 border-blue-500/30 backdrop-blur-sm">
             <CardHeader>
@@ -141,17 +141,11 @@ export default function LoginPage() {
                   </div>
                 </div>
                 
-                <div className="mt-4 text-center text-sm text-blue-200/70 space-y-2">
-                  <div>
-                    <Link href="/auth/cadastro" className="underline underline-offset-4 hover:text-blue-300">
-                      Criar nova conta
-                    </Link>
-                  </div>
-                  <div>
-                    <Link href="/" className="underline underline-offset-4 hover:text-blue-300">
-                      Voltar ao Dashboard
-                    </Link>
-                  </div>
+                <div className="mt-4 text-center text-sm text-blue-200/70">
+                  Nao tem uma conta?{' '}
+                  <Link href="/auth/cadastro" className="underline underline-offset-4 hover:text-blue-300">
+                    Criar nova conta
+                  </Link>
                 </div>
               </form>
             </CardContent>

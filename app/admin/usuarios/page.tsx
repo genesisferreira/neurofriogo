@@ -4,12 +4,18 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Loader2, User, Shield, Clock } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Loader2, User, Shield, Clock, UserPlus, X, Phone, Mail, Check, AlertCircle } from 'lucide-react'
 
 interface Profile {
   id: string
   email: string | null
+  nome: string | null
+  telefone: string | null
   is_admin: boolean
+  role: string | null
   created_at: string
 }
 
@@ -17,6 +23,15 @@ export default function UsuariosPage() {
   const [usuarios, setUsuarios] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+  const [showAddAdmin, setShowAddAdmin] = useState(false)
+  const [addLoading, setAddLoading] = useState(false)
+  
+  // Form fields for new admin
+  const [newNome, setNewNome] = useState('')
+  const [newTelefone, setNewTelefone] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [newPassword, setNewPassword] = useState('')
 
   const supabase = createClient()
 
@@ -39,6 +54,103 @@ export default function UsuariosPage() {
     setLoading(false)
   }
 
+  // Formatar telefone
+  const formatPhone = (value: string) => {
+    const numbers = value.replace(/\D/g, "")
+    if (numbers.length <= 2) return numbers
+    if (numbers.length <= 7) return `(${numbers.slice(0, 2)}) ${numbers.slice(2)}`
+    if (numbers.length <= 11) return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7)}`
+    return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7, 11)}`
+  }
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewTelefone(formatPhone(e.target.value))
+  }
+
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setAddLoading(true)
+    setError(null)
+    setSuccess(null)
+
+    // Validacoes
+    if (newNome.trim().length < 3) {
+      setError('Nome deve ter pelo menos 3 caracteres')
+      setAddLoading(false)
+      return
+    }
+
+    if (newTelefone.replace(/\D/g, "").length < 10) {
+      setError('Telefone invalido')
+      setAddLoading(false)
+      return
+    }
+
+    if (newPassword.length < 6) {
+      setError('Senha deve ter pelo menos 6 caracteres')
+      setAddLoading(false)
+      return
+    }
+
+    try {
+      const { error: signUpError } = await supabase.auth.signUp({
+        email: newEmail,
+        password: newPassword,
+        options: {
+          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? 
+            `${window.location.origin}/auth/callback`,
+          data: {
+            nome: newNome.trim(),
+            telefone: newTelefone.replace(/\D/g, ""),
+            is_admin: true,
+            role: 'admin',
+          },
+        },
+      })
+
+      if (signUpError) {
+        if (signUpError.message.includes('already registered')) {
+          setError('Este email ja esta cadastrado')
+        } else {
+          setError(signUpError.message)
+        }
+        setAddLoading(false)
+        return
+      }
+
+      setSuccess(`Admin ${newEmail} criado com sucesso! Email de confirmacao enviado.`)
+      setShowAddAdmin(false)
+      setNewNome('')
+      setNewTelefone('')
+      setNewEmail('')
+      setNewPassword('')
+      
+      // Reload lista
+      setTimeout(() => loadUsuarios(), 1000)
+    } catch (err) {
+      setError('Erro ao criar admin')
+    } finally {
+      setAddLoading(false)
+    }
+  }
+
+  const handleToggleAdmin = async (userId: string, currentIsAdmin: boolean) => {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ 
+        is_admin: !currentIsAdmin,
+        role: !currentIsAdmin ? 'admin' : 'usuario'
+      })
+      .eq('id', userId)
+    
+    if (error) {
+      setError('Erro ao atualizar usuario')
+    } else {
+      setSuccess(`Usuario ${currentIsAdmin ? 'removido como' : 'promovido a'} admin`)
+      loadUsuarios()
+    }
+  }
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('pt-BR', {
       day: '2-digit',
@@ -49,17 +161,135 @@ export default function UsuariosPage() {
     })
   }
 
+  const formatPhoneDisplay = (phone: string | null) => {
+    if (!phone) return '-'
+    const numbers = phone.replace(/\D/g, "")
+    if (numbers.length === 11) {
+      return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7)}`
+    }
+    if (numbers.length === 10) {
+      return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 6)}-${numbers.slice(6)}`
+    }
+    return phone
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Usuarios</h1>
-        <p className="text-blue-200/70">Visualize os usuarios cadastrados</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Usuarios</h1>
+          <p className="text-blue-200/70">Gerencie usuarios e permissoes</p>
+        </div>
+        <Button
+          onClick={() => setShowAddAdmin(!showAddAdmin)}
+          className="bg-orange-600 hover:bg-orange-500"
+        >
+          {showAddAdmin ? <X className="w-4 h-4 mr-2" /> : <UserPlus className="w-4 h-4 mr-2" />}
+          {showAddAdmin ? 'Cancelar' : 'Criar Admin'}
+        </Button>
       </div>
 
       {error && (
-        <div className="bg-red-500/20 border border-red-500/50 text-red-300 px-4 py-3 rounded-lg">
+        <div className="bg-red-500/20 border border-red-500/50 text-red-300 px-4 py-3 rounded-lg flex items-center gap-2 animate-fade-in">
+          <AlertCircle className="w-5 h-5" />
           {error}
         </div>
+      )}
+
+      {success && (
+        <div className="bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 px-4 py-3 rounded-lg flex items-center gap-2 animate-fade-in">
+          <Check className="w-5 h-5" />
+          {success}
+        </div>
+      )}
+
+      {/* Form para criar novo admin */}
+      {showAddAdmin && (
+        <Card className="bg-slate-900/80 border-orange-500/30 animate-fade-in-up">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+              <Shield className="w-5 h-5 text-orange-400" />
+              Criar Novo Administrador
+            </h3>
+            <form onSubmit={handleAddAdmin} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-blue-100">Nome completo</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400" />
+                    <Input
+                      type="text"
+                      placeholder="Nome do administrador"
+                      value={newNome}
+                      onChange={(e) => setNewNome(e.target.value)}
+                      required
+                      className="pl-10 bg-slate-800/50 border-blue-500/30 text-white"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-blue-100">Telefone</Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400" />
+                    <Input
+                      type="tel"
+                      placeholder="(00) 00000-0000"
+                      value={newTelefone}
+                      onChange={handlePhoneChange}
+                      maxLength={15}
+                      required
+                      className="pl-10 bg-slate-800/50 border-blue-500/30 text-white"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-blue-100">Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400" />
+                    <Input
+                      type="email"
+                      placeholder="email@exemplo.com"
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                      required
+                      className="pl-10 bg-slate-800/50 border-blue-500/30 text-white"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-blue-100">Senha</Label>
+                  <Input
+                    type="password"
+                    placeholder="Minimo 6 caracteres"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    className="bg-slate-800/50 border-blue-500/30 text-white"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  disabled={addLoading}
+                  className="bg-orange-600 hover:bg-orange-500"
+                >
+                  {addLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Criando...
+                    </>
+                  ) : (
+                    <>
+                      <Shield className="w-4 h-4 mr-2" />
+                      Criar Admin
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
       <Card className="bg-slate-900/80 border-blue-500/30">
@@ -73,34 +303,39 @@ export default function UsuariosPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-blue-500/20">
-                    <th className="px-4 py-3 text-left text-sm font-medium text-blue-300">Usuario</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-blue-300">Nome</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-blue-300">Email</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-blue-300">Telefone</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-blue-300">Tipo</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-blue-300">Cadastrado em</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-blue-300">Acoes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-blue-500/10">
                   {usuarios.map((usuario) => (
-                    <tr key={usuario.id} className="hover:bg-slate-800/30">
+                    <tr key={usuario.id} className="hover:bg-slate-800/30 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className={`p-2 rounded-full ${usuario.is_admin ? 'bg-orange-500/20' : 'bg-blue-500/20'}`}>
-                            {usuario.is_admin ? (
+                          <div className={`p-2 rounded-full ${usuario.is_admin || usuario.role === 'admin' ? 'bg-orange-500/20' : 'bg-blue-500/20'}`}>
+                            {usuario.is_admin || usuario.role === 'admin' ? (
                               <Shield className="w-4 h-4 text-orange-400" />
                             ) : (
                               <User className="w-4 h-4 text-blue-400" />
                             )}
                           </div>
-                          <span className="text-white font-mono text-sm truncate max-w-[200px]">
-                            {usuario.id.slice(0, 8)}...
+                          <span className="text-white">
+                            {usuario.nome || 'Sem nome'}
                           </span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-white">
                         {usuario.email || '-'}
                       </td>
+                      <td className="px-4 py-3 text-slate-300">
+                        {formatPhoneDisplay(usuario.telefone)}
+                      </td>
                       <td className="px-4 py-3">
-                        {usuario.is_admin ? (
+                        {usuario.is_admin || usuario.role === 'admin' ? (
                           <Badge className="bg-orange-500/20 text-orange-300 border-orange-500/50">
                             Admin
                           </Badge>
@@ -115,6 +350,20 @@ export default function UsuariosPage() {
                           <Clock className="w-4 h-4" />
                           {formatDate(usuario.created_at)}
                         </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleToggleAdmin(usuario.id, usuario.is_admin || usuario.role === 'admin')}
+                          className={`text-xs ${
+                            usuario.is_admin || usuario.role === 'admin'
+                              ? 'border-red-500/30 text-red-300 hover:bg-red-500/10'
+                              : 'border-orange-500/30 text-orange-300 hover:bg-orange-500/10'
+                          }`}
+                        >
+                          {usuario.is_admin || usuario.role === 'admin' ? 'Remover Admin' : 'Tornar Admin'}
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -131,7 +380,7 @@ export default function UsuariosPage() {
       </Card>
 
       <div className="text-sm text-blue-200/50">
-        Total: {usuarios.length} usuario(s) | {usuarios.filter(u => u.is_admin).length} admin(s)
+        Total: {usuarios.length} usuario(s) | {usuarios.filter(u => u.is_admin || u.role === 'admin').length} admin(s)
       </div>
     </div>
   )

@@ -9,9 +9,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import Image from 'next/image'
-import { UserPlus, Shield, User, CheckCircle } from 'lucide-react'
+import { UserPlus, Shield, User, CheckCircle, Phone } from 'lucide-react'
 
 export default function CadastroPage() {
+  const [nome, setNome] = useState('')
+  const [telefone, setTelefone] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -20,11 +22,38 @@ export default function CadastroPage() {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
+  // Formatar telefone
+  const formatPhone = (value: string) => {
+    const numbers = value.replace(/\D/g, "")
+    if (numbers.length <= 2) return numbers
+    if (numbers.length <= 7) return `(${numbers.slice(0, 2)}) ${numbers.slice(2)}`
+    if (numbers.length <= 11) return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7)}`
+    return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7, 11)}`
+  }
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTelefone(formatPhone(e.target.value))
+  }
+
   const handleCadastro = async (e: React.FormEvent) => {
     e.preventDefault()
     const supabase = createClient()
     setIsLoading(true)
     setError(null)
+
+    // Validacao de nome
+    if (nome.trim().length < 3) {
+      setError('Nome deve ter pelo menos 3 caracteres')
+      setIsLoading(false)
+      return
+    }
+
+    // Validacao de telefone
+    if (telefone.replace(/\D/g, "").length < 10) {
+      setError('Telefone invalido')
+      setIsLoading(false)
+      return
+    }
 
     // Validacao de senha
     if (password !== confirmPassword) {
@@ -50,6 +79,8 @@ export default function CadastroPage() {
           emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? 
             `${window.location.origin}/auth/callback`,
           data: {
+            nome: nome.trim(),
+            telefone: telefone.replace(/\D/g, ""),
             is_admin: isAdminEmail,
             role: isAdminEmail ? 'admin' : 'usuario',
           },
@@ -92,11 +123,8 @@ export default function CadastroPage() {
                   Por favor, verifique seu email e clique no link para ativar sua conta.
                 </p>
                 <div className="flex gap-3 mt-4">
-                  <Button asChild variant="outline" className="border-blue-500/30">
-                    <Link href="/auth/login">Ir para Login</Link>
-                  </Button>
                   <Button asChild className="bg-blue-600 hover:bg-blue-500">
-                    <Link href="/">Voltar ao Dashboard</Link>
+                    <Link href="/auth/login">Ir para Login</Link>
                   </Button>
                 </div>
               </div>
@@ -111,7 +139,7 @@ export default function CadastroPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center gap-6">
-          <Link href="/" className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <Image
               src="/images/logo.jpeg"
               alt="Neuro Frigo Carga"
@@ -120,7 +148,7 @@ export default function CadastroPage() {
               className="rounded-lg"
             />
             <span className="text-2xl font-bold text-white">Neuro Frigo Carga</span>
-          </Link>
+          </div>
           
           <Card className="w-full bg-slate-900/80 border-blue-500/30 backdrop-blur-sm">
             <CardHeader>
@@ -135,6 +163,31 @@ export default function CadastroPage() {
             <CardContent>
               <form onSubmit={handleCadastro}>
                 <div className="flex flex-col gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="nome" className="text-blue-100">Nome completo</Label>
+                    <Input
+                      id="nome"
+                      type="text"
+                      placeholder="Seu nome completo"
+                      required
+                      value={nome}
+                      onChange={(e) => setNome(e.target.value)}
+                      className="bg-slate-800/50 border-blue-500/30 text-white placeholder:text-slate-400"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="telefone" className="text-blue-100">Telefone</Label>
+                    <Input
+                      id="telefone"
+                      type="tel"
+                      placeholder="(00) 00000-0000"
+                      required
+                      value={telefone}
+                      onChange={handlePhoneChange}
+                      maxLength={15}
+                      className="bg-slate-800/50 border-blue-500/30 text-white placeholder:text-slate-400"
+                    />
+                  </div>
                   <div className="grid gap-2">
                     <Label htmlFor="email" className="text-blue-100">Email</Label>
                     <Input
@@ -200,18 +253,11 @@ export default function CadastroPage() {
                   </div>
                 </div>
                 
-                <div className="mt-4 text-center text-sm text-blue-200/70 space-y-2">
-                  <div>
-                    Ja tem uma conta?{' '}
-                    <Link href="/auth/login" className="underline underline-offset-4 hover:text-blue-300">
-                      Fazer login
-                    </Link>
-                  </div>
-                  <div>
-                    <Link href="/" className="underline underline-offset-4 hover:text-blue-300">
-                      Voltar ao Dashboard
-                    </Link>
-                  </div>
+                <div className="mt-4 text-center text-sm text-blue-200/70">
+                  Ja tem uma conta?{' '}
+                  <Link href="/auth/login" className="underline underline-offset-4 hover:text-blue-300">
+                    Fazer login
+                  </Link>
                 </div>
               </form>
             </CardContent>
