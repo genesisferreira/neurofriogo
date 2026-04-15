@@ -1,43 +1,29 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Snowflake, Clock, Zap, Save } from "lucide-react"
+import { Snowflake, Clock, Zap, Save, Loader2 } from "lucide-react"
 import { useHistory } from "@/contexts/history-context"
-
-// Categorias com tempo (minutos) e fator de consumo
-const CATEGORIAS = {
-  carnes: { nome: "Carnes", tempo: 60, fator: 0.185 },
-  aves: { nome: "Aves", tempo: 55, fator: 0.1138 },
-  peixes: { nome: "Peixes", tempo: 60, fator: 0.1209 },
-  vegetais: { nome: "Vegetais", tempo: 40, fator: 0.0978 },
-  frutas: { nome: "Frutas", tempo: 45, fator: 0.086 },
-  pratos_prontos: { nome: "Pratos Prontos", tempo: 55, fator: 0.1032 },
-  salgados: { nome: "Salgados", tempo: 45, fator: 0.0912 },
-  massas: { nome: "Massas", tempo: 40, fator: 0.0824 },
-  paes: { nome: "Pães", tempo: 35, fator: 0.0736 },
-  pao_de_queijo: { nome: "Pão de Queijo", tempo: 35, fator: 0.0842 },
-  sorvetes: { nome: "Sorvetes", tempo: 50, fator: 0.0132 },
-}
-
-type CategoriaKey = keyof typeof CATEGORIAS
+import { useCategoriasTunel, type CategoriaTunel } from "@/hooks/use-categorias-tunel"
 
 export function TunnelCard() {
-  const [categoria, setCategoria] = useState<CategoriaKey | "">("")
+  const [categoriaId, setCategoriaId] = useState<string>("")
   const [item, setItem] = useState("")
   const [quantidade, setQuantidade] = useState<number>(0)
   const [resultado, setResultado] = useState<{ tempo: number; consumo: number } | null>(null)
   const { addRecord } = useHistory()
+  const { categorias, isLoading } = useCategoriasTunel()
+
+  const categoriaAtual = categorias.find(c => c.id === categoriaId)
 
   const handleSave = () => {
-    if (resultado && categoria) {
-      const cat = CATEGORIAS[categoria]
+    if (resultado && categoriaAtual) {
       addRecord({
         type: "tunel",
-        label: cat.nome,
+        label: categoriaAtual.nome,
         value: resultado.consumo.toString(),
         unit: "kWh",
         details: `${item || "Item"} (${quantidade} kg) | ${resultado.tempo} min`,
@@ -46,39 +32,44 @@ export function TunnelCard() {
   }
 
   const calcular = () => {
-    if (!categoria || quantidade <= 0) return
+    if (!categoriaAtual || quantidade <= 0) return
 
-    const cat = CATEGORIAS[categoria]
-    const consumo = cat.fator * quantidade
+    const consumo = categoriaAtual.fator * quantidade
 
     setResultado({
-      tempo: cat.tempo,
+      tempo: categoriaAtual.tempo_base,
       consumo: parseFloat(consumo.toFixed(4)),
     })
   }
 
-  const categoriaAtual = categoria ? CATEGORIAS[categoria] : null
+  if (isLoading) {
+    return (
+      <Card className="glass-card border-glow flex items-center justify-center min-h-[300px]">
+        <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
+      </Card>
+    )
+  }
 
   return (
     <Card className="glass-card border-glow">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
           <Snowflake className="h-5 w-5 text-cyan-400" />
-          Túnel de Congelamento
+          Tunel de Congelamento
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Seletor de Categoria */}
         <div className="space-y-2">
           <label className="text-sm text-muted-foreground">Categoria</label>
-          <Select value={categoria} onValueChange={(value) => setCategoria(value as CategoriaKey)}>
+          <Select value={categoriaId} onValueChange={setCategoriaId}>
             <SelectTrigger className="bg-background/50 border-white/10">
               <SelectValue placeholder="Selecione a categoria" />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(CATEGORIAS).map(([key, value]) => (
-                <SelectItem key={key} value={key}>
-                  {value.nome}
+              {categorias.map((cat) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  {cat.nome}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -87,10 +78,10 @@ export function TunnelCard() {
 
         {/* Input de Item */}
         <div className="space-y-2">
-          <label className="text-sm text-muted-foreground">Item (descrição)</label>
+          <label className="text-sm text-muted-foreground">Item (descricao)</label>
           <Input
             type="text"
-            placeholder="Ex: Filé de frango"
+            placeholder="Ex: File de frango"
             value={item}
             onChange={(e) => setItem(e.target.value)}
             className="bg-background/50 border-white/10"
@@ -110,10 +101,10 @@ export function TunnelCard() {
           />
         </div>
 
-        {/* Botão Calcular */}
+        {/* Botao Calcular */}
         <Button
           onClick={calcular}
-          disabled={!categoria || quantidade <= 0}
+          disabled={!categoriaId || quantidade <= 0}
           className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-semibold"
         >
           Calcular
@@ -158,7 +149,7 @@ export function TunnelCard() {
         {/* Info da categoria selecionada */}
         {categoriaAtual && !resultado && (
           <div className="text-xs text-muted-foreground flex justify-between">
-            <span>Tempo base: {categoriaAtual.tempo} min</span>
+            <span>Tempo base: {categoriaAtual.tempo_base} min</span>
             <span>Fator: {categoriaAtual.fator}</span>
           </div>
         )}
