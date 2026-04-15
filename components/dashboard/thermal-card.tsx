@@ -1,8 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { Calculator, CheckCircle, AlertCircle, Save } from "lucide-react"
+import { Calculator, CheckCircle, AlertCircle, Save, Loader2 } from "lucide-react"
 import { useHistory } from "@/contexts/history-context"
+import { useToast } from "@/components/ui/toast-notification"
 
 // Tabelas de carga térmica por tipo e área (m²)
 const THERMAL_TABLES: Record<string, Record<number, number>> = {
@@ -121,32 +122,105 @@ export function ThermalCard() {
   const [area, setArea] = useState("")
   const [tipo, setTipo] = useState("carnes")
   const [result, setResult] = useState<{ kcal: number; isValid: boolean; message: string } | null>(null)
+  const [isCalculating, setIsCalculating] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [inputError, setInputError] = useState("")
+  const [showResult, setShowResult] = useState(false)
   const { addRecord } = useHistory()
+  const { showToast } = useToast()
 
-  const handleCalculate = () => {
-    const areaNum = parseFloat(area) || 0
-    if (areaNum <= 0) {
-      setResult({ kcal: 0, isValid: false, message: "Digite uma área válida" })
-      return
+  const validateInput = (value: string): boolean => {
+    const num = parseFloat(value)
+    if (!value.trim()) {
+      setInputError("Campo obrigatório")
+      return false
     }
-    const calculo = calcularCargaTermica(areaNum, tipo)
-    setResult(calculo)
+    if (isNaN(num)) {
+      setInputError("Digite um número válido")
+      return false
+    }
+    if (num < 5) {
+      setInputError("Área mínima: 5 m²")
+      return false
+    }
+    if (num > 100) {
+      setInputError("Área máxima: 100 m²")
+      return false
+    }
+    setInputError("")
+    return true
   }
 
-  const handleSave = () => {
-    if (result && result.isValid) {
-      addRecord({
-        type: "camara",
-        label: TIPO_LABELS[tipo],
-        value: result.kcal.toLocaleString("pt-BR"),
-        unit: "kcal/h",
-        details: `Area: ${area} m²`,
-      })
+  const handleAreaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    setArea(value)
+    setResult(null)
+    setShowResult(false)
+    if (value) {
+      validateInput(value)
+    } else {
+      setInputError("")
     }
+  }
+
+  const handleCalculate = async () => {
+    if (!validateInput(area)) {
+      showToast("Verifique os dados informados", "error")
+      return
+    }
+
+    setIsCalculating(true)
+    setShowResult(false)
+
+    // Simula processamento para feedback visual
+    await new Promise(resolve => setTimeout(resolve, 300))
+
+    const areaNum = parseFloat(area)
+    const calculo = calcularCargaTermica(areaNum, tipo)
+    setResult(calculo)
+    setShowResult(true)
+    setIsCalculating(false)
+
+    if (calculo.isValid) {
+      showToast(`Carga térmica calculada: ${calculo.kcal.toLocaleString('pt-BR')} kcal/h`, "success")
+    } else {
+      showToast(calculo.message, "error")
+    }
+  }
+
+  const handleSave = async () => {
+    if (!result || !result.isValid) return
+
+    setIsSaving(true)
+    const success = await addRecord({
+      type: "camara",
+      label: TIPO_LABELS[tipo],
+      value: result.kcal.toLocaleString("pt-BR"),
+      unit: "kcal/h",
+      details: `Área: ${area} m²`,
+    })
+    setIsSaving(false)
+
+    if (success) {
+      showToast("Cálculo salvo no histórico!", "success")
+    } else {
+      showToast("Erro ao salvar. Faça login para persistir dados.", "error")
+    }
+  }
+
+  const getInputClass = () => {
+    let base = "w-full px-4 py-3 bg-slate-900/80 border rounded-lg text-white text-lg font-mono focus:outline-none transition-all duration-300"
+    if (inputError) {
+      return `${base} border-red-500/60 focus:border-red-400 focus:ring-1 focus:ring-red-400/50 input-invalid animate-shake`
+    }
+    if (area && !inputError) {
+      return `${base} border-emerald-500/60 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/50 input-valid`
+    }
+    return `${base} border-blue-500/30 focus:border-blue-400 focus:ring-1 focus:ring-blue-400/50`
   }
 
   return (
-    <div className="card-glass rounded-xl p-5 glow-border animate-border-glow">
+    <div className="card-glass rounded-xl p-5 glow-border animate-border-glow card-interactive">
       <div className="flex items-center gap-2 mb-4">
         <Calculator className="w-5 h-5 text-blue-400" />
         <h3 className="text-lg font-semibold text-white">Cálculo de Carga Térmica</h3>
@@ -154,7 +228,7 @@ export function ThermalCard() {
       
       <div className="space-y-4">
         {/* Seleção de Tipo */}
-        <div>
+        <div className="animate-fade-in" style={{ animationDelay: "0.1s" }}>
           <label className="block text-sm text-blue-300 mb-2">
             Tipo de Câmara
           </label>
@@ -163,8 +237,9 @@ export function ThermalCard() {
             onChange={(e) => {
               setTipo(e.target.value)
               setResult(null)
+              setShowResult(false)
             }}
-            className="w-full px-4 py-3 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-base focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all appearance-none cursor-pointer"
+            className="w-full px-4 py-3 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-base focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all duration-300 appearance-none cursor-pointer hover:border-blue-400/50"
           >
             {Object.entries(TIPO_LABELS).map(([value, label]) => (
               <option key={value} value={value} className="bg-slate-900">
@@ -175,39 +250,43 @@ export function ThermalCard() {
         </div>
 
         {/* Input de Área */}
-        <div>
+        <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
           <label className="block text-sm text-blue-300 mb-2">
             Área (m²)
           </label>
           <input
             type="number"
             value={area}
-            onChange={(e) => {
-              setArea(e.target.value)
-              setResult(null)
-            }}
-            className="w-full px-4 py-3 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-lg font-mono focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all"
+            onChange={handleAreaChange}
+            onKeyDown={(e) => e.key === "Enter" && handleCalculate()}
+            className={getInputClass()}
             placeholder="Ex: 25"
             min="5"
             max="100"
           />
-          <p className="text-xs text-slate-400 mt-1">Faixa permitida: 5 a 100 m²</p>
+          {inputError ? (
+            <p className="text-xs text-red-400 mt-1 animate-fade-in">{inputError}</p>
+          ) : (
+            <p className="text-xs text-slate-400 mt-1">Faixa permitida: 5 a 100 m²</p>
+          )}
         </div>
 
         {/* Resultado */}
-        {result !== null && (
-          <div className={`text-center py-4 rounded-lg border ${
-            result.isValid 
-              ? "bg-slate-900/50 border-blue-500/20" 
-              : "bg-red-900/20 border-red-500/30"
-          }`}>
+        {showResult && result !== null && (
+          <div 
+            className={`text-center py-4 rounded-lg border animate-bounce-in ${
+              result.isValid 
+                ? "bg-slate-900/50 border-blue-500/20" 
+                : "bg-red-900/20 border-red-500/30"
+            }`}
+          >
             {result.isValid ? (
               <>
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <CheckCircle className="w-4 h-4 text-emerald-400" />
                   <p className="text-sm text-emerald-400">{result.message}</p>
                 </div>
-                <p className="text-4xl font-bold text-blue-400 text-glow font-mono">
+                <p className="text-4xl font-bold text-blue-400 text-glow font-mono animate-number-pop">
                   {result.kcal.toLocaleString('pt-BR')}
                 </p>
                 <p className="text-lg text-blue-300 mt-1">kcal/h</p>
@@ -221,20 +300,37 @@ export function ThermalCard() {
           </div>
         )}
         
-        <div className="flex gap-2">
+        <div className="flex gap-2 animate-fade-in" style={{ animationDelay: "0.3s" }}>
           <button
             onClick={handleCalculate}
-            className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold rounded-lg transition-all duration-300 glow-blue"
+            disabled={isCalculating || !area}
+            className={`flex-1 py-3 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold rounded-lg transition-all duration-300 glow-blue flex items-center justify-center gap-2 ${
+              isCalculating || !area ? "opacity-60 cursor-not-allowed" : ""
+            }`}
           >
-            Calcular
+            {isCalculating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Calculando...
+              </>
+            ) : (
+              "Calcular"
+            )}
           </button>
-          {result && result.isValid && (
+          {showResult && result?.isValid && (
             <button
               onClick={handleSave}
-              className="px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition-all duration-300 flex items-center gap-2"
-              title="Salvar no historico"
+              disabled={isSaving}
+              className={`px-4 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg transition-all duration-300 flex items-center gap-2 animate-fade-in ${
+                isSaving ? "opacity-60 cursor-not-allowed" : ""
+              }`}
+              title="Salvar no histórico"
             >
-              <Save className="w-4 h-4" />
+              {isSaving ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
             </button>
           )}
         </div>

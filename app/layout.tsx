@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { HistoryProvider } from '@/contexts/history-context'
 import { AuthProvider } from '@/contexts/auth-context'
+import { ToastProvider } from '@/components/ui/toast-notification'
 import './globals.css'
 
 const geistSans = Geist({ 
@@ -40,9 +41,11 @@ export default function RootLayout({
     <html lang="pt-BR" className="bg-background">
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         <AuthProvider>
-          <HistoryProvider>
-            {children}
-          </HistoryProvider>
+          <ToastProvider>
+            <HistoryProvider>
+              {children}
+            </HistoryProvider>
+          </ToastProvider>
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
