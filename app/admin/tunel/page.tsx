@@ -260,15 +260,16 @@ export default function TunelAdminPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 lg:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Snowflake className="w-7 h-7 text-cyan-400" />
-            Gerenciar Tunel de Congelamento
+          <h1 className="text-xl lg:text-2xl font-bold text-white flex items-center gap-2">
+            <Snowflake className="w-6 lg:w-7 h-6 lg:h-7 text-cyan-400" />
+            <span className="hidden sm:inline">Gerenciar Tunel de Congelamento</span>
+            <span className="sm:hidden">Tunel</span>
           </h1>
-          <p className="text-blue-200/70 mt-1">
-            Gerencie categorias e subitens com tempo e consumo individuais
+          <p className="text-sm lg:text-base text-blue-200/70 mt-1">
+            Gerencie categorias e subitens
           </p>
         </div>
         <button
@@ -276,7 +277,7 @@ export default function TunelAdminPage() {
             setNewCategoria(true)
             setFormData({ tempo_base: 45, fator: 0.15 })
           }}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors w-full sm:w-auto"
         >
           <Plus className="w-4 h-4" />
           Nova Categoria
@@ -285,29 +286,29 @@ export default function TunelAdminPage() {
 
       {/* Form Nova Categoria */}
       {newCategoria && (
-        <div className="bg-slate-800/50 border border-blue-500/30 rounded-lg p-4 animate-fade-in">
-          <h3 className="text-lg font-semibold text-white mb-4">Nova Categoria</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-slate-800/50 border border-blue-500/30 rounded-lg p-3 lg:p-4 animate-fade-in">
+          <h3 className="text-base lg:text-lg font-semibold text-white mb-3 lg:mb-4">Nova Categoria</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
             <input
               type="text"
               placeholder="Chave (ex: carnes)"
               value={formData.chave || ""}
               onChange={(e) => setFormData({ ...formData, chave: e.target.value.toLowerCase().replace(/\s/g, "_") })}
-              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500"
+              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500 text-sm"
             />
             <input
               type="text"
               placeholder="Nome (ex: Carnes)"
               value={formData.nome || ""}
               onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500"
+              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500 text-sm"
             />
             <input
               type="number"
               placeholder="Tempo Base (min)"
               value={formData.tempo_base || ""}
               onChange={(e) => setFormData({ ...formData, tempo_base: parseInt(e.target.value) })}
-              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500"
+              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500 text-sm"
             />
             <input
               type="number"
@@ -315,21 +316,21 @@ export default function TunelAdminPage() {
               placeholder="Fator Consumo"
               value={formData.fator || ""}
               onChange={(e) => setFormData({ ...formData, fator: parseFloat(e.target.value) })}
-              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500"
+              className="px-3 py-2 bg-slate-900/50 border border-blue-500/30 rounded-lg text-white placeholder:text-slate-500 text-sm"
             />
           </div>
-          <div className="flex gap-2 mt-4">
+          <div className="flex flex-col sm:flex-row gap-2 mt-3 lg:mt-4">
             <button
               onClick={handleSaveCategoria}
               disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg disabled:opacity-50"
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg disabled:opacity-50 w-full sm:w-auto"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Salvar
             </button>
             <button
               onClick={() => { setNewCategoria(false); setFormData({}) }}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-600 hover:bg-slate-500 text-white rounded-lg"
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-600 hover:bg-slate-500 text-white rounded-lg w-full sm:w-auto"
             >
               <X className="w-4 h-4" />
               Cancelar
@@ -348,21 +349,23 @@ export default function TunelAdminPage() {
             }`}
           >
             {/* Header da Categoria */}
-            <div className="p-4 flex items-center justify-between">
+            <div className="p-3 lg:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <button
                 onClick={() => setExpandedCategoria(expandedCategoria === categoria.id ? null : categoria.id)}
-                className="flex items-center gap-3 text-left flex-1"
+                className="flex items-center gap-2 lg:gap-3 text-left flex-1 min-w-0"
               >
                 {expandedCategoria === categoria.id ? (
-                  <ChevronDown className="w-5 h-5 text-blue-400" />
+                  <ChevronDown className="w-5 h-5 text-blue-400 flex-shrink-0" />
                 ) : (
-                  <ChevronRight className="w-5 h-5 text-blue-400" />
+                  <ChevronRight className="w-5 h-5 text-blue-400 flex-shrink-0" />
                 )}
-                <div>
-                  <span className="text-lg font-semibold text-white">{categoria.nome}</span>
-                  <span className="text-sm text-blue-300 ml-2">({categoria.chave})</span>
-                  <div className="text-xs text-blue-200/60">
-                    {categoria.subitens?.filter(s => s.ativo).length || 0} subitens ativos | Tempo base: {categoria.tempo_base}min | Fator: {categoria.fator}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-base lg:text-lg font-semibold text-white">{categoria.nome}</span>
+                    <span className="text-xs lg:text-sm text-blue-300">({categoria.chave})</span>
+                  </div>
+                  <div className="text-xs text-blue-200/60 truncate">
+                    {categoria.subitens?.filter(s => s.ativo).length || 0} subitens | {categoria.tempo_base}min | {categoria.fator} kWh/kg
                   </div>
                 </div>
               </button>
