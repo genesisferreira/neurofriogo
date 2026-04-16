@@ -2,9 +2,7 @@
 
 This is a [Next.js](https://nextjs.org) 
 
-## Built
 
-This repository is linked to a [v0](https://v0.app) project. You can continue developing by visiting the link below -- start new chats to make changes, and v0 will push commits directly to this repo. Every merge to `main` will automatically deploy.
 
 [Continue working →](https://www.neurofrigocarga.com.br/auth/login))
 
