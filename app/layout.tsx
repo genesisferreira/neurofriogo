@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: 'Neuro Frigo Carga - Sistema de Cálculo Térmico',
-  description: 'Sistema SaaS para cálculo de carga térmica, configuração de compressores e monitoramento de balcões refrigerados',
+  description: 'Sistema inteligente para cálculo térmico, compressores e túnel de congelamento na refrigeração industrial.',
   generator: 'v0.app',
   manifest: '/manifest.json',
   appleWebApp: {
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#001d3d',
+  themeColor: '#050D1F',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
