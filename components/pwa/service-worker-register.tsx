@@ -5,14 +5,9 @@ import { useEffect } from "react"
 export function ServiceWorkerRegister() {
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .then((registration) => {
-          console.log("[v0] Service Worker registered with scope:", registration.scope)
-        })
-        .catch((error) => {
-          console.error("[v0] Service Worker registration failed:", error)
-        })
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Silent fail - SW registration is optional
+      })
     }
   }, [])
 
