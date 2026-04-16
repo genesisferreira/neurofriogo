@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Neuro Frigo Carga",
   "short_name": "Neuro Frigo",
-  "description": "Sistema inteligente para cálculo térmico, compressores e túnel de congelamento na refrigeração industrial.",
+  "description": "Sistema inteligente para projeto térmico, compressores e túnel de congelamento na refrigeração industrial.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
