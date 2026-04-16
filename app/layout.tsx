@@ -21,7 +21,6 @@ export const metadata: Metadata = {
   title: 'Neuro Frigo Carga - Sistema de Cálculo Térmico',
   description: 'Sistema inteligente para cálculo térmico, compressores e túnel de congelamento na refrigeração industrial.',
   generator: 'v0.app',
-  manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
@@ -32,11 +31,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
-      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
   },
 }
@@ -58,12 +57,16 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="bg-background">
       <head>
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#050D1F" />
+
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Neuro Frigo" />
-        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
       </head>
+
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         <AuthProvider>
           <ToastProvider>
@@ -72,6 +75,7 @@ export default function RootLayout({
             </HistoryProvider>
           </ToastProvider>
         </AuthProvider>
+
         <ServiceWorkerRegister />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
