@@ -265,8 +265,8 @@ export default function TunelAdminPage() {
         <div>
           <h1 className="text-xl lg:text-2xl font-bold text-white flex items-center gap-2">
             <Snowflake className="w-6 lg:w-7 h-6 lg:h-7 text-cyan-400" />
-            <span className="hidden sm:inline">Gerenciar Tunel de Congelamento</span>
-            <span className="sm:hidden">Tunel</span>
+            <span className="hidden sm:inline">Gerenciar Tunel de congelamento estatico para multi uso com IA</span>
+            <span className="sm:hidden">Tunel Estatico</span>
           </h1>
           <p className="text-sm lg:text-base text-blue-200/70 mt-1">
             Gerencie categorias e subitens
