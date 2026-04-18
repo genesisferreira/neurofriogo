@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Thermometer, Zap, Plus, X, Save, Loader2, Settings2 } from "lucide-react"
+import { Thermometer, Zap, Plus, X, Save, Loader2, Settings2, Search, ChevronDown } from "lucide-react"
 import { useHistory } from "@/contexts/history-context"
 import { useCompressores, Compressor } from "@/hooks/use-compressores"
 import { useToast } from "@/components/ui/toast-notification"
@@ -9,6 +9,8 @@ import { useToast } from "@/components/ui/toast-notification"
 export function CompressorCard() {
   const [selectedCompressors, setSelectedCompressors] = useState<string[]>([])
   const [currentSelection, setCurrentSelection] = useState<string>("")
+  const [searchTerm, setSearchTerm] = useState<string>("")
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [filterGeracao, setFilterGeracao] = useState<string>("all")
   const [filterModo, setFilterModo] = useState<string>("all")
   const [isSaving, setIsSaving] = useState(false)
@@ -23,15 +25,13 @@ export function CompressorCard() {
       const matchGeracao = filterGeracao === "all" || comp.geracao === filterGeracao
       const matchModo = filterModo === "all" || comp.modo === filterModo
       const notSelected = !selectedCompressors.includes(comp.modelo)
-      return matchGeracao && matchModo && notSelected
+      const matchSearch = !searchTerm || comp.modelo.toLowerCase().includes(searchTerm.toLowerCase())
+      return matchGeracao && matchModo && notSelected && matchSearch
     })
-  }, [compressores, filterGeracao, filterModo, selectedCompressors])
+  }, [compressores, filterGeracao, filterModo, selectedCompressors, searchTerm])
 
-  // Obter geracoes unicas para o filtro
-  const geracoes = useMemo(() => {
-    const unique = [...new Set(compressores.map(c => c.geracao))]
-    return unique.sort()
-  }, [compressores])
+  // Geracoes fixas conforme especificacao
+  const GERACOES = ["Primeira geracao", "Segunda geracao", "Terceira geracao", "Geracao atual"]
 
   const handleSave = async () => {
     if (selectedCompressors.length === 0 || totals.totalKcal === 0) {
@@ -122,7 +122,7 @@ export function CompressorCard() {
               className="w-full px-3 py-2 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-sm focus:border-blue-400 focus:outline-none transition-all"
             >
               <option value="all">Todas</option>
-              {geracoes.map(gen => (
+              {GERACOES.map(gen => (
                 <option key={gen} value={gen}>{gen}</option>
               ))}
             </select>
@@ -141,8 +141,8 @@ export function CompressorCard() {
           </div>
         </div>
 
-        {/* Seletor de Compressor */}
-        <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
+        {/* Seletor de Compressor - Combobox Pesquisavel */}
+        <div className="animate-fade-in relative" style={{ animationDelay: "0.2s" }}>
           <label className="block text-sm text-blue-300 mb-2">
             Adicionar Compressor 
             <span className={`ml-1 ${selectedCompressors.length >= 6 ? "text-orange-400" : ""}`}>
@@ -150,25 +150,68 @@ export function CompressorCard() {
             </span>
           </label>
           <div className="flex gap-2">
-            <select
-              value={currentSelection}
-              onChange={(e) => setCurrentSelection(e.target.value)}
-              disabled={selectedCompressors.length >= 6 || filteredCompressores.length === 0}
-              className="flex-1 px-3 py-2 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all duration-300 appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-400/50"
-            >
-              <option value="">
-                {filteredCompressores.length === 0 
-                  ? "Nenhum disponivel com esses filtros" 
-                  : "Selecione um modelo..."}
-              </option>
-              {filteredCompressores.map(comp => (
-                <option key={comp.id} value={comp.modelo}>
-                  {comp.modelo} ({comp.geracao}) - {comp.capacidade_kcal?.toLocaleString()} kcal/h
-                </option>
-              ))}
-            </select>
+            <div className="flex-1 relative">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value)
+                    setIsDropdownOpen(true)
+                    setCurrentSelection("")
+                  }}
+                  onFocus={() => setIsDropdownOpen(true)}
+                  disabled={selectedCompressors.length >= 6}
+                  placeholder="Digite ou selecione o modelo do compressor"
+                  className="w-full pl-10 pr-10 py-2 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all duration-300 placeholder:text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  disabled={selectedCompressors.length >= 6}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-blue-400 hover:text-blue-300 disabled:opacity-50"
+                >
+                  <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
+                </button>
+              </div>
+              
+              {/* Dropdown de opcoes */}
+              {isDropdownOpen && selectedCompressors.length < 6 && (
+                <div className="absolute z-50 w-full mt-1 max-h-48 overflow-y-auto bg-slate-900 border border-blue-500/30 rounded-lg shadow-lg">
+                  {filteredCompressores.length === 0 ? (
+                    <div className="px-3 py-2 text-sm text-slate-400">
+                      {searchTerm ? "Nenhum modelo encontrado" : "Nenhum disponivel com esses filtros"}
+                    </div>
+                  ) : (
+                    filteredCompressores.map(comp => (
+                      <button
+                        key={comp.id}
+                        type="button"
+                        onClick={() => {
+                          setCurrentSelection(comp.modelo)
+                          setSearchTerm(comp.modelo)
+                          setIsDropdownOpen(false)
+                        }}
+                        className="w-full px-3 py-2 text-left text-sm hover:bg-blue-500/20 transition-colors flex items-center justify-between"
+                      >
+                        <div>
+                          <span className="text-white font-medium">{comp.modelo}</span>
+                          <span className="text-blue-300 ml-2 text-xs">({comp.geracao})</span>
+                        </div>
+                        <span className="text-cyan-400 text-xs font-mono">{comp.capacidade_kcal?.toLocaleString()} kcal/h</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
             <button
-              onClick={addCompressor}
+              onClick={() => {
+                addCompressor()
+                setSearchTerm("")
+                setIsDropdownOpen(false)
+              }}
               disabled={!currentSelection || selectedCompressors.length >= 6}
               className="p-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:cursor-not-allowed rounded-lg transition-all duration-300 hover:scale-105 active:scale-95"
             >
@@ -176,6 +219,14 @@ export function CompressorCard() {
             </button>
           </div>
         </div>
+        
+        {/* Overlay para fechar dropdown ao clicar fora */}
+        {isDropdownOpen && (
+          <div 
+            className="fixed inset-0 z-40" 
+            onClick={() => setIsDropdownOpen(false)}
+          />
+        )}
 
         {/* Lista de Compressores Selecionados */}
         {selectedCompressors.length > 0 && (

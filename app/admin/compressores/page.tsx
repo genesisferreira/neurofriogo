@@ -30,7 +30,7 @@ interface Compressor {
   ativo: boolean
 }
 
-const GERACOES = ["1st Gen", "2nd Gen", "3rd Gen", "4th Gen"]
+const GERACOES = ["Primeira geracao", "Segunda geracao", "Terceira geracao", "Geracao atual"]
 const MODOS = [
   { value: "resfriamento", label: "Resfriamento" },
   { value: "congelamento", label: "Congelamento" }
@@ -40,7 +40,7 @@ const emptyCompressor = {
   modelo: "",
   capacidade_kcal: 0,
   potencia_kw: 0,
-  geracao: "4th Gen",
+  geracao: "Geracao atual",
   modo: "resfriamento",
   temperatura: -10,
   ativo: true
