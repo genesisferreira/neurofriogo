@@ -103,7 +103,7 @@ export function CompressorCard() {
     <div className="card-glass rounded-xl p-5 glow-border animate-border-glow card-interactive">
       <div className="flex items-center gap-2 mb-4">
         <Thermometer className="w-5 h-5 text-blue-400" />
-        <h3 className="text-lg font-semibold text-white">Compressores</h3>
+        <h3 className="text-lg font-semibold text-white leading-tight">Compressores semi hermeticos BITZER todas as 4 geracoes</h3>
       </div>
       
       <div className="space-y-4">

@@ -207,9 +207,9 @@ export function TunnelCard() {
   return (
     <Card className="glass-card border-glow card-interactive">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
-          <Snowflake className="h-5 w-5 text-cyan-400" />
-          Tunel de Congelamento
+        <CardTitle className="flex items-center gap-2 text-base lg:text-lg font-semibold text-foreground leading-tight">
+          <Snowflake className="h-5 w-5 text-cyan-400 flex-shrink-0" />
+          <span>Tunel de congelamento estatico para multi uso com IA</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
