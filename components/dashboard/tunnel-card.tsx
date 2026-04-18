@@ -98,10 +98,10 @@ export function TunnelCard() {
 
     if (!quantidade || isNaN(qtd)) {
       newErrors.quantidade = "Informe a quantidade"
-    } else if (qtd <= 0) {
-      newErrors.quantidade = "Quantidade deve ser maior que 0"
-    } else if (qtd > 10000) {
-      newErrors.quantidade = "Quantidade maxima: 10.000 kg"
+    } else if (qtd < 100) {
+      newErrors.quantidade = "Quantidade minima: 100 kg"
+    } else if (qtd > 500) {
+      newErrors.quantidade = "Quantidade maxima: 500 kg"
     }
 
     setErrors(newErrors)
@@ -288,9 +288,9 @@ export function TunnelCard() {
           <label className="text-sm text-muted-foreground">Quantidade (kg)</label>
           <Input
             type="number"
-            placeholder="0"
-            min={0}
-            max={10000}
+            placeholder="100"
+            min={100}
+            max={500}
             value={quantidade}
             onChange={handleQuantidadeChange}
             onKeyDown={(e) => e.key === "Enter" && calcular()}
@@ -302,7 +302,7 @@ export function TunnelCard() {
               {errors.quantidade}
             </p>
           ) : (
-            <p className="text-xs text-slate-500">Maximo: 10.000 kg</p>
+            <p className="text-xs text-slate-500">Minimo de 100 kg e maximo de 500 kg</p>
           )}
         </div>
 
