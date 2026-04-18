@@ -9,14 +9,44 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import Image from 'next/image'
-import { Shield, User } from 'lucide-react'
+import { Shield, User, Eye, EyeOff } from 'lucide-react'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [showRecovery, setShowRecovery] = useState(false)
+  const [recoveryEmail, setRecoveryEmail] = useState('')
+  const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null)
+  const [isRecovering, setIsRecovering] = useState(false)
   const router = useRouter()
+
+  const handleRecoverPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setRecoveryMessage(null)
+
+    if (!recoveryEmail || !/\S+@\S+\.\S+/.test(recoveryEmail)) {
+      setRecoveryMessage('Informe um email valido')
+      return
+    }
+
+    setIsRecovering(true)
+    const supabase = createClient()
+
+    try {
+      await supabase.auth.resetPasswordForEmail(recoveryEmail, {
+        redirectTo: `${window.location.origin}/auth/reset-password`,
+      })
+      setRecoveryMessage('Se o email informado existir em nossa base, voce recebera um link para redefinir sua senha.')
+      setRecoveryEmail('')
+    } catch {
+      setRecoveryMessage('Erro ao enviar email de recuperacao. Tente novamente.')
+    } finally {
+      setIsRecovering(false)
+    }
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -105,14 +135,33 @@ export default function LoginPage() {
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="password" className="text-blue-100">Senha</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="bg-slate-800/50 border-blue-500/30 text-white"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="bg-slate-800/50 border-blue-500/30 text-white pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-300 transition-colors"
+                        aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <button
+                      type="button"
+                      onClick={() => setShowRecovery(true)}
+                      className="text-sm text-blue-300 hover:text-blue-200 underline underline-offset-4 transition-colors"
+                    >
+                      Esqueceu sua senha?
+                    </button>
                   </div>
                   {error && (
                     <p className="text-sm text-red-400 bg-red-500/10 p-2 rounded">{error}</p>
@@ -152,6 +201,63 @@ export default function LoginPage() {
           </Card>
         </div>
       </div>
+
+      {/* Modal de Recuperacao de Senha */}
+      {showRecovery && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <Card className="w-full max-w-md bg-slate-900/95 border-blue-500/30">
+            <CardHeader>
+              <CardTitle className="text-xl text-white">Recuperar Senha</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleRecoverPassword} className="space-y-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="recovery-email" className="text-blue-100">Email</Label>
+                  <Input
+                    id="recovery-email"
+                    type="email"
+                    placeholder="seu@email.com"
+                    required
+                    value={recoveryEmail}
+                    onChange={(e) => setRecoveryEmail(e.target.value)}
+                    className="bg-slate-800/50 border-blue-500/30 text-white placeholder:text-slate-400"
+                  />
+                </div>
+                {recoveryMessage && (
+                  <p className={`text-sm p-2 rounded ${
+                    recoveryMessage.includes('recebera') 
+                      ? 'text-emerald-400 bg-emerald-500/10' 
+                      : 'text-red-400 bg-red-500/10'
+                  }`}>
+                    {recoveryMessage}
+                  </p>
+                )}
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setShowRecovery(false)
+                      setRecoveryEmail('')
+                      setRecoveryMessage(null)
+                    }}
+                    className="flex-1 border-blue-500/30 text-blue-200 hover:bg-blue-500/10"
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isRecovering}
+                    className="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400"
+                  >
+                    {isRecovering ? 'Enviando...' : 'Enviar link'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   )
 }
