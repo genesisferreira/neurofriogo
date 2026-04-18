@@ -6,10 +6,12 @@ import { createClient } from "@/lib/supabase/client"
 export type Compressor = {
   id: string
   modelo: string
-  capacidade_resfriado: number
-  capacidade_congelado: number
-  potencia_resfriado: number | null
-  potencia_congelado: number | null
+  capacidade_kcal: number
+  potencia_kw: number
+  geracao: string
+  modo: string
+  temperatura: number
+  ativo: boolean
 }
 
 const fetcher = async () => {
@@ -17,7 +19,9 @@ const fetcher = async () => {
   const { data, error } = await supabase
     .from("compressores")
     .select("*")
-    .order("modelo")
+    .eq("ativo", true)
+    .order("geracao", { ascending: true })
+    .order("modelo", { ascending: true })
   
   if (error) throw error
   return data as Compressor[]
