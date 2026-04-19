@@ -73,7 +73,7 @@ export function MonitoringCard() {
         </div>
         <div>
           <h3 className="text-lg font-semibold text-white">Solucoes com IA</h3>
-          <p className="text-xs text-cyan-300/70">Sistemas inteligentes de refrigeracao</p>
+          <p className="text-xs text-cyan-300/70">Sistemas inteligentes de refrigeracao Neuro Frigo</p>
         </div>
       </div>
 
