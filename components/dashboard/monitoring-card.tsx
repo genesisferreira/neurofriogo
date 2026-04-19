@@ -77,123 +77,88 @@ export function MonitoringCard() {
         </div>
       </div>
 
-      {/* Cards Grid/Carousel */}
+      {/* Single Card Carousel */}
       <div className="relative p-4 pt-2">
-        {/* Desktop: Grid 3 columns */}
-        <div className="hidden lg:grid lg:grid-cols-3 gap-4">
+        <div className="relative overflow-hidden rounded-2xl">
           {aiSolutions.map((solution, index) => (
             <div
               key={solution.id}
-              className={`group relative overflow-hidden rounded-2xl cursor-pointer transition-all duration-500 ${
-                index === activeIndex ? "ring-2 ring-cyan-400/50 shadow-lg shadow-cyan-500/20" : ""
+              className={`transition-all duration-700 ease-in-out ${
+                index === activeIndex 
+                  ? "opacity-100 scale-100" 
+                  : "opacity-0 scale-95 absolute inset-0 pointer-events-none"
               }`}
-              style={{ animationDelay: `${index * 150}ms` }}
-              onClick={() => setActiveIndex(index)}
             >
               {/* Background Image */}
-              <div className="relative h-48 overflow-hidden">
+              <div className="relative h-64 sm:h-72 lg:h-80 overflow-hidden rounded-2xl group">
                 <Image
                   src={solution.image}
                   alt={solution.title}
                   fill
-                  className="object-cover transition-transform duration-700 group-hover:scale-110"
+                  className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  priority={index === 0}
                 />
-                {/* Overlay gradient */}
+                {/* Overlay gradients */}
                 <div className={`absolute inset-0 bg-gradient-to-t ${solution.gradient}`} />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050D1F] via-[#050D1F]/60 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050D1F] via-[#050D1F]/70 to-transparent" />
                 
-                {/* Glassmorphism effect on hover */}
-                <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[2px]" />
+                {/* Glassmorphism on hover */}
+                <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 
                 {/* Glow effect */}
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
                   <div className="absolute inset-0 bg-cyan-500/10 blur-xl" />
                 </div>
-              </div>
-
-              {/* Content */}
-              <div className="absolute bottom-0 left-0 right-0 p-4">
-                <h4 className="text-sm font-bold text-white mb-1 leading-tight line-clamp-2 group-hover:text-cyan-300 transition-colors duration-300">
-                  {solution.title}
-                </h4>
-                <p className="text-xs text-slate-300/80 line-clamp-2 leading-relaxed">
-                  {solution.description}
-                </p>
-              </div>
-
-              {/* Active indicator */}
-              {index === activeIndex && (
-                <div className="absolute top-3 right-3">
-                  <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Mobile: Single card carousel */}
-        <div className="lg:hidden relative">
-          <div className="relative overflow-hidden rounded-2xl">
-            {aiSolutions.map((solution, index) => (
-              <div
-                key={solution.id}
-                className={`transition-all duration-500 ${
-                  index === activeIndex 
-                    ? "opacity-100 translate-x-0" 
-                    : "opacity-0 absolute inset-0 translate-x-full"
-                }`}
-              >
-                {/* Background Image */}
-                <div className="relative h-56 overflow-hidden rounded-2xl">
-                  <Image
-                    src={solution.image}
-                    alt={solution.title}
-                    fill
-                    className="object-cover"
-                  />
-                  <div className={`absolute inset-0 bg-gradient-to-t ${solution.gradient}`} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#050D1F] via-[#050D1F]/70 to-transparent" />
-                </div>
 
                 {/* Content */}
-                <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <h4 className="text-base font-bold text-white mb-2 leading-tight">
+                <div className="absolute bottom-0 left-0 right-0 p-5 lg:p-6">
+                  <h4 className="text-base lg:text-lg font-bold text-white mb-2 leading-tight group-hover:text-cyan-300 transition-colors duration-300">
                     {solution.title}
                   </h4>
-                  <p className="text-sm text-slate-300/90 leading-relaxed">
+                  <p className="text-sm lg:text-base text-slate-300/90 leading-relaxed">
                     {solution.description}
                   </p>
                 </div>
-              </div>
-            ))}
-          </div>
 
-          {/* Mobile navigation arrows */}
+                {/* Active indicator badge */}
+                <div className="absolute top-4 right-4">
+                  <div className="px-3 py-1 rounded-full bg-cyan-500/20 backdrop-blur-sm border border-cyan-400/30">
+                    <span className="text-xs text-cyan-300 font-medium">{index + 1}/{aiSolutions.length}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* Navigation arrows */}
           <button
             onClick={goToPrevious}
-            className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 text-white hover:bg-cyan-500/30 transition-all"
+            className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/50 backdrop-blur-sm border border-white/20 text-white hover:bg-cyan-500/40 hover:border-cyan-400/50 transition-all duration-300 hover:scale-110 z-10"
+            aria-label="Anterior"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-5 h-5" />
           </button>
           <button
             onClick={goToNext}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 text-white hover:bg-cyan-500/30 transition-all"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-black/50 backdrop-blur-sm border border-white/20 text-white hover:bg-cyan-500/40 hover:border-cyan-400/50 transition-all duration-300 hover:scale-110 z-10"
+            aria-label="Proximo"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-5 h-5" />
           </button>
         </div>
 
         {/* Indicators */}
-        <div className="flex justify-center gap-2 mt-4">
+        <div className="flex justify-center gap-3 mt-4">
           {aiSolutions.map((_, index) => (
             <button
               key={index}
               onClick={() => setActiveIndex(index)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
+              className={`h-2 rounded-full transition-all duration-300 ${
                 index === activeIndex 
-                  ? "w-6 bg-cyan-400" 
-                  : "w-1.5 bg-slate-600 hover:bg-slate-500"
+                  ? "w-8 bg-gradient-to-r from-cyan-400 to-blue-500 shadow-lg shadow-cyan-500/30" 
+                  : "w-2 bg-slate-600 hover:bg-slate-500"
               }`}
+              aria-label={`Ir para slide ${index + 1}`}
             />
           ))}
         </div>
