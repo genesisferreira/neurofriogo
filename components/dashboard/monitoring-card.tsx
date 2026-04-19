@@ -7,8 +7,8 @@ import { Cpu, ChevronLeft, ChevronRight } from "lucide-react"
 const aiSolutions = [
   {
     id: 1,
-    title: "Sistema de Refrigeracao com IA \"Areia\" para Datacenter",
-    description: "IA controla sistemas de resfriamento evaporativo e armazenamento termico, utilizando materiais como areia ou fluidos para armazenar frio fora do horario de pico. Reduz drasticamente consumo de energia com estrategia de Free Cooling inteligente.",
+    title: "Sistema de Refrigeracao com IA para Datacenter",
+    description: "IA controla sistemas de resfriamento evaporativo e armazenamento termico, utilizando materiais como fluidos para armazenar frio fora do horario de pico. Reduz drasticamente consumo de energia com estrategia de Free Cooling inteligente.",
     image: "/images/ai-datacenter-cooling.jpg",
     gradient: "from-blue-600/80 via-cyan-600/60 to-transparent",
   },
