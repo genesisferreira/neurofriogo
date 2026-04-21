@@ -61,7 +61,13 @@ function formatModoLabel(modo?: string | null) {
 }
 
 function formatGeracaoLabel(geracao?: string | null) {
-  return normalizeGeracao(geracao) || "-"
+  const normalized = normalizeGeracao(geracao)
+  return normalized || "-"
+}
+
+type CompressorNormalizado = Compressor & {
+  geracao_normalizada: string
+  modo_normalizado: string
 }
 
 export function CompressorCard() {
@@ -78,7 +84,7 @@ export function CompressorCard() {
   const { compressores, isLoading } = useCompressores()
   const { showToast } = useToast()
 
-  const normalizedCompressores = useMemo(() => {
+  const normalizedCompressores = useMemo<CompressorNormalizado[]>(() => {
     return (compressores || []).map((comp) => ({
       ...comp,
       geracao_normalizada: normalizeGeracao(comp.geracao),
@@ -110,10 +116,7 @@ export function CompressorCard() {
   const selectedCompressorObjects = useMemo(() => {
     return selectedCompressors
       .map((id) => normalizedCompressores.find((c) => String(c.id) === id))
-      .filter(Boolean) as (Compressor & {
-      geracao_normalizada: string
-      modo_normalizado: string
-    })[]
+      .filter(Boolean) as CompressorNormalizado[]
   }, [selectedCompressors, normalizedCompressores])
 
   const totals = useMemo(() => {
@@ -128,33 +131,52 @@ export function CompressorCard() {
     return { totalKcal, totalKw }
   }, [selectedCompressorObjects])
 
-  const addCompressor = () => {
-    if (!currentSelection) {
-      showToast("Selecione um compressor na lista", "error")
-      return
-    }
+  const findCompressorBySearch = () => {
+    const search = normalizeText(searchTerm)
+    if (!search) return null
 
+    const exactMatch = filteredCompressores.find(
+      (comp) => normalizeText(comp.modelo) === search
+    )
+    if (exactMatch) return exactMatch
+
+    if (filteredCompressores.length === 1) return filteredCompressores[0]
+
+    return null
+  }
+
+  const addCompressor = () => {
     if (selectedCompressors.length >= 6) {
       showToast("Você pode selecionar no máximo 6 compressores", "error")
       return
     }
 
-    if (selectedCompressors.includes(currentSelection)) {
+    let compressor: CompressorNormalizado | undefined
+
+    if (currentSelection) {
+      compressor = normalizedCompressores.find(
+        (c) => String(c.id) === currentSelection
+      )
+    }
+
+    if (!compressor) {
+      compressor = findCompressorBySearch() || undefined
+    }
+
+    if (!compressor) {
+      showToast("Selecione ou digite um compressor válido", "error")
+      return
+    }
+
+    const compressorId = String(compressor.id)
+
+    if (selectedCompressors.includes(compressorId)) {
       showToast("Esse compressor já foi adicionado", "info")
       return
     }
 
-    const compressor = normalizedCompressores.find(
-      (c) => String(c.id) === currentSelection
-    )
-
-    if (!compressor) {
-      showToast("Compressor não encontrado", "error")
-      return
-    }
-
-    setSelectedCompressors((prev) => [...prev, String(compressor.id)])
-    setJustAdded(String(compressor.id))
+    setSelectedCompressors((prev) => [...prev, compressorId])
+    setJustAdded(compressorId)
     setTimeout(() => setJustAdded(null), 500)
 
     setCurrentSelection("")
@@ -257,8 +279,8 @@ export function CompressorCard() {
             </span>
           </label>
 
-          <div className="flex gap-2">
-            <div className="flex-1 relative z-50">
+          <div className="flex gap-2 relative z-50">
+            <div className="flex-1 relative">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 pointer-events-none" />
                 <input
@@ -270,6 +292,12 @@ export function CompressorCard() {
                     setCurrentSelection("")
                   }}
                   onFocus={() => setIsDropdownOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      addCompressor()
+                    }
+                  }}
                   disabled={selectedCompressors.length >= 6}
                   placeholder="Digite ou selecione o modelo do compressor"
                   className="w-full pl-10 pr-10 py-2 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all duration-300 placeholder:text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -320,8 +348,9 @@ export function CompressorCard() {
             </div>
 
             <button
+              type="button"
               onClick={addCompressor}
-              disabled={!currentSelection || selectedCompressors.length >= 6}
+              disabled={selectedCompressors.length >= 6}
               className="p-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:cursor-not-allowed rounded-lg transition-all duration-300 hover:scale-105 active:scale-95"
             >
               <Plus className="w-5 h-5 text-white" />
