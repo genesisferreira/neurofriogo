@@ -24,16 +24,6 @@ type GeracaoFiltro =
   | "Terceira geração"
   | "Geração atual"
 
-const GERACOES: GeracaoFiltro[] = [
-  "all",
-  "Primeira geração",
-  "Segunda geração",
-  "Terceira geração",
-  "Geração atual",
-]
-
-const MODOS: ModoFiltro[] = ["all", "resfriamento", "congelamento"]
-
 function normalizeText(text?: string | null) {
   return (text || "")
     .toString()
@@ -49,9 +39,7 @@ function normalizeGeracao(geracao?: string | null) {
   if (value.includes("primeira")) return "Primeira geração"
   if (value.includes("segunda")) return "Segunda geração"
   if (value.includes("terceira")) return "Terceira geração"
-  if (value.includes("geracao atual") || value === "atual" || value.includes("atual")) {
-    return "Geração atual"
-  }
+  if (value.includes("atual")) return "Geração atual"
 
   return geracao || ""
 }
@@ -60,9 +48,7 @@ function normalizeModo(modo?: string | null): "resfriamento" | "congelamento" | 
   const value = normalizeText(modo)
 
   if (value.includes("resfr")) return "resfriamento"
-  if (value.includes("resfriamento")) return "resfriamento"
   if (value.includes("cong")) return "congelamento"
-  if (value.includes("congelamento")) return "congelamento"
 
   return ""
 }
@@ -75,8 +61,7 @@ function formatModoLabel(modo?: string | null) {
 }
 
 function formatGeracaoLabel(geracao?: string | null) {
-  const normalized = normalizeGeracao(geracao)
-  return normalized || "-"
+  return normalizeGeracao(geracao) || "-"
 }
 
 export function CompressorCard() {
@@ -109,7 +94,7 @@ export function CompressorCard() {
       const matchModo =
         filterModo === "all" || comp.modo_normalizado === filterModo
 
-      const notSelected = !selectedCompressors.includes(comp.id)
+      const notSelected = !selectedCompressors.includes(String(comp.id))
 
       const search = normalizeText(searchTerm)
       const matchSearch =
@@ -124,7 +109,7 @@ export function CompressorCard() {
 
   const selectedCompressorObjects = useMemo(() => {
     return selectedCompressors
-      .map((id) => normalizedCompressores.find((c) => c.id === id))
+      .map((id) => normalizedCompressores.find((c) => String(c.id) === id))
       .filter(Boolean) as (Compressor & {
       geracao_normalizada: string
       modo_normalizado: string
@@ -144,7 +129,10 @@ export function CompressorCard() {
   }, [selectedCompressorObjects])
 
   const addCompressor = () => {
-    if (!currentSelection) return
+    if (!currentSelection) {
+      showToast("Selecione um compressor na lista", "error")
+      return
+    }
 
     if (selectedCompressors.length >= 6) {
       showToast("Você pode selecionar no máximo 6 compressores", "error")
@@ -156,22 +144,28 @@ export function CompressorCard() {
       return
     }
 
-    const compressor = normalizedCompressores.find((c) => c.id === currentSelection)
-    if (!compressor) return
+    const compressor = normalizedCompressores.find(
+      (c) => String(c.id) === currentSelection
+    )
 
-    setSelectedCompressors((prev) => [...prev, currentSelection])
-    setJustAdded(currentSelection)
+    if (!compressor) {
+      showToast("Compressor não encontrado", "error")
+      return
+    }
+
+    setSelectedCompressors((prev) => [...prev, String(compressor.id)])
+    setJustAdded(String(compressor.id))
     setTimeout(() => setJustAdded(null), 500)
 
     setCurrentSelection("")
     setSearchTerm("")
     setIsDropdownOpen(false)
 
-    showToast(`${compressor.modelo} adicionado`, "info")
+    showToast(`${compressor.modelo} adicionado`, "success")
   }
 
   const removeCompressor = (id: string) => {
-    const compressor = normalizedCompressores.find((c) => c.id === id)
+    const compressor = normalizedCompressores.find((c) => String(c.id) === id)
     setSelectedCompressors((prev) => prev.filter((c) => c !== id))
     showToast(`${compressor?.modelo || "Compressor"} removido`, "info")
   }
@@ -222,10 +216,7 @@ export function CompressorCard() {
       </div>
 
       <div className="space-y-4">
-        <div
-          className="animate-fade-in grid grid-cols-2 gap-2"
-          style={{ animationDelay: "0.1s" }}
-        >
+        <div className="animate-fade-in grid grid-cols-2 gap-2" style={{ animationDelay: "0.1s" }}>
           <div>
             <label className="block text-xs text-blue-300 mb-1">
               <Settings2 className="w-3 h-3 inline mr-1" />
@@ -261,9 +252,7 @@ export function CompressorCard() {
         <div className="animate-fade-in relative" style={{ animationDelay: "0.2s" }}>
           <label className="block text-sm text-blue-300 mb-2">
             Adicionar Compressor
-            <span
-              className={`ml-1 ${selectedCompressors.length >= 6 ? "text-orange-400" : ""}`}
-            >
+            <span className={`ml-1 ${selectedCompressors.length >= 6 ? "text-orange-400" : ""}`}>
               ({selectedCompressors.length}/6)
             </span>
           </label>
@@ -292,9 +281,7 @@ export function CompressorCard() {
                   disabled={selectedCompressors.length >= 6}
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-blue-400 hover:text-blue-300 disabled:opacity-50"
                 >
-                  <ChevronDown
-                    className={`w-4 h-4 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
-                  />
+                  <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
                 </button>
               </div>
 
@@ -302,9 +289,7 @@ export function CompressorCard() {
                 <div className="absolute z-50 w-full mt-1 max-h-56 overflow-y-auto bg-slate-900 border border-blue-500/30 rounded-lg shadow-lg">
                   {filteredCompressores.length === 0 ? (
                     <div className="px-3 py-2 text-sm text-slate-400">
-                      {searchTerm
-                        ? "Nenhum modelo encontrado"
-                        : "Nenhum disponível com esses filtros"}
+                      {searchTerm ? "Nenhum modelo encontrado" : "Nenhum disponível com esses filtros"}
                     </div>
                   ) : (
                     filteredCompressores.map((comp) => (
@@ -312,7 +297,7 @@ export function CompressorCard() {
                         key={comp.id}
                         type="button"
                         onClick={() => {
-                          setCurrentSelection(comp.id)
+                          setCurrentSelection(String(comp.id))
                           setSearchTerm(comp.modelo)
                           setIsDropdownOpen(false)
                         }}
@@ -356,7 +341,7 @@ export function CompressorCard() {
                 <div
                   key={comp.id}
                   className={`flex items-center justify-between p-2 bg-slate-800/50 rounded-lg border border-blue-500/20 transition-all duration-300 hover:border-blue-400/40 ${
-                    justAdded === comp.id ? "animate-bounce-in" : ""
+                    justAdded === String(comp.id) ? "animate-bounce-in" : ""
                   }`}
                   style={{ animationDelay: `${index * 0.05}s` }}
                 >
@@ -371,16 +356,13 @@ export function CompressorCard() {
                       </span>
                     </div>
                     <div className="text-blue-300 text-xs mt-0.5">
-                      {Number(comp.capacidade_kcal || 0).toLocaleString("pt-BR")} kcal/h
-                      {" | "}
-                      {Number(comp.potencia_kw || 0).toFixed(2)} kW
-                      {" | "}
-                      {comp.temperatura ?? "-"}°C
+                      {Number(comp.capacidade_kcal || 0).toLocaleString("pt-BR")} kcal/h |{" "}
+                      {Number(comp.potencia_kw || 0).toFixed(2)} kW | {comp.temperatura ?? "-"}°C
                     </div>
                   </div>
 
                   <button
-                    onClick={() => removeCompressor(comp.id)}
+                    onClick={() => removeCompressor(String(comp.id))}
                     className="p-1 hover:bg-red-500/20 rounded transition-all duration-200 hover:scale-110 active:scale-90 flex-shrink-0"
                   >
                     <X className="w-4 h-4 text-red-400" />
@@ -394,18 +376,14 @@ export function CompressorCard() {
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-blue-500/20">
           <div className="text-center p-3 bg-slate-900/50 rounded-lg transition-all duration-300 hover:bg-slate-900/70">
             <div className="text-xs text-blue-300 mb-1">Total kcal/h</div>
-            <div
-              className={`text-2xl font-bold text-cyan-400 font-mono ${totals.totalKcal > 0 ? "animate-number-pop" : ""}`}
-            >
+            <div className={`text-2xl font-bold text-cyan-400 font-mono ${totals.totalKcal > 0 ? "animate-number-pop" : ""}`}>
               {totals.totalKcal.toLocaleString("pt-BR")}
             </div>
           </div>
 
           <div className="text-center p-3 bg-slate-900/50 rounded-lg transition-all duration-300 hover:bg-slate-900/70">
             <div className="text-xs text-blue-300 mb-1">Total kW</div>
-            <div
-              className={`text-2xl font-bold text-orange-400 font-mono flex items-center justify-center gap-1 ${totals.totalKw > 0 ? "animate-number-pop" : ""}`}
-            >
+            <div className={`text-2xl font-bold text-orange-400 font-mono flex items-center justify-center gap-1 ${totals.totalKw > 0 ? "animate-number-pop" : ""}`}>
               <Zap className="w-5 h-5" />
               {totals.totalKw.toFixed(2)}
             </div>
