@@ -51,7 +51,7 @@ export function TunnelCard() {
 
   const fetchData = async () => {
     setIsLoading(true)
-    
+
     const { data: cats } = await supabase
       .from("categorias_tunel")
       .select("*")
@@ -67,16 +67,16 @@ export function TunnelCard() {
     if (cats) {
       const categoriasComSubitens = cats.map((cat: Categoria) => ({
         ...cat,
-        subitens: (subs || []).filter((sub: Subitem) => sub.categoria_id === cat.id)
+        subitens: (subs || []).filter((sub: Subitem) => sub.categoria_id === cat.id),
       }))
       setCategorias(categoriasComSubitens)
     }
-    
+
     setIsLoading(false)
   }
 
   const categoriaAtual = useMemo(() => {
-    return categorias.find(c => c.id === categoriaId)
+    return categorias.find((c) => c.id === categoriaId)
   }, [categorias, categoriaId])
 
   const subitensDisponiveis = useMemo(() => {
@@ -84,8 +84,18 @@ export function TunnelCard() {
   }, [categoriaAtual])
 
   const subitemAtual = useMemo(() => {
-    return subitensDisponiveis.find(s => s.id === subitemId)
+    return subitensDisponiveis.find((s) => s.id === subitemId)
   }, [subitensDisponiveis, subitemId])
+
+  const subitemEfetivo = useMemo(() => {
+    if (subitemAtual) return subitemAtual
+
+    if (subitensDisponiveis.length === 1) {
+      return subitensDisponiveis[0]
+    }
+
+    return null
+  }, [subitemAtual, subitensDisponiveis])
 
   const validateInputs = (): boolean => {
     const newErrors: { quantidade?: string } = {}
@@ -112,9 +122,9 @@ export function TunnelCard() {
     if (!resultado || !categoriaAtual) return
 
     setIsSaving(true)
-    
-    const label = subitemAtual 
-      ? `${categoriaAtual.nome} - ${subitemAtual.nome}`
+
+    const label = subitemEfetivo
+      ? `${categoriaAtual.nome} - ${subitemEfetivo.nome}`
       : categoriaAtual.nome
 
     const success = await addRecord({
@@ -140,22 +150,18 @@ export function TunnelCard() {
     setIsCalculating(true)
     setShowResult(false)
 
-    await new Promise(resolve => setTimeout(resolve, 300))
+    await new Promise((resolve) => setTimeout(resolve, 300))
 
     const qtd = parseFloat(quantidade)
     let consumoKwhKg: number
 
-    // Usa valores do subitem se selecionado, senao usa da categoria
-    if (subitemAtual) {
-      consumoKwhKg = subitemAtual.consumo_kwh_kg
+    if (subitemEfetivo) {
+      consumoKwhKg = subitemEfetivo.consumo_kwh_kg
     } else {
       consumoKwhKg = categoriaAtual.fator
     }
 
-    // Calculo do tempo por interpolacao linear
-    // Para 100 kg = 35 min, para 500 kg = 60 min
     const tempo = Math.round(35 + ((qtd - 100) * (60 - 35) / (500 - 100)))
-
     const consumo = consumoKwhKg * qtd
 
     setResultado({
@@ -170,7 +176,7 @@ export function TunnelCard() {
 
   const handleCategoriaChange = (value: string) => {
     setCategoriaId(value)
-    setSubitemId("") // Reset subitem ao trocar categoria
+    setSubitemId("")
     setResultado(null)
     setShowResult(false)
   }
@@ -214,7 +220,6 @@ export function TunnelCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Seletor de Categoria */}
         <div className="space-y-2 animate-fade-in" style={{ animationDelay: "0.1s" }}>
           <label className="text-sm text-muted-foreground">Categoria</label>
           {categorias.length === 0 ? (
@@ -225,10 +230,7 @@ export function TunnelCard() {
               </p>
             </div>
           ) : (
-            <Select 
-              value={categoriaId} 
-              onValueChange={handleCategoriaChange}
-            >
+            <Select value={categoriaId} onValueChange={handleCategoriaChange}>
               <SelectTrigger className="bg-background/50 border-white/10 transition-all duration-300 hover:border-cyan-500/50">
                 <SelectValue placeholder="Selecione a categoria" />
               </SelectTrigger>
@@ -243,14 +245,13 @@ export function TunnelCard() {
           )}
         </div>
 
-        {/* Seletor de Subitem - aparece se a categoria tem subitens */}
         {subitensDisponiveis.length > 0 && (
           <div className="space-y-2 animate-fade-in" style={{ animationDelay: "0.15s" }}>
             <label className="text-sm text-muted-foreground">
               Item especifico <span className="text-cyan-400/60">(calculo mais preciso)</span>
             </label>
-            <Select 
-              value={subitemId || "default"} 
+            <Select
+              value={subitemId || "default"}
               onValueChange={(val) => {
                 setSubitemId(val === "default" ? "" : val)
                 setResultado(null)
@@ -272,7 +273,6 @@ export function TunnelCard() {
           </div>
         )}
 
-        {/* Input de Item (descricao livre) */}
         <div className="space-y-2 animate-fade-in" style={{ animationDelay: "0.2s" }}>
           <label className="text-sm text-muted-foreground">Descricao (opcional)</label>
           <Input
@@ -284,7 +284,6 @@ export function TunnelCard() {
           />
         </div>
 
-        {/* Input de Quantidade */}
         <div className="space-y-2 animate-fade-in" style={{ animationDelay: "0.3s" }}>
           <label className="text-sm text-muted-foreground">Quantidade (kg)</label>
           <Input
@@ -307,17 +306,19 @@ export function TunnelCard() {
           )}
         </div>
 
-        {/* Info dos valores que serao usados */}
         {categoriaAtual && !showResult && (
           <div className="p-3 bg-slate-800/30 rounded-lg border border-cyan-500/20 animate-fade-in">
             <div className="flex items-center gap-2 text-sm text-cyan-200/70">
               <ChevronRight className="w-4 h-4 text-cyan-400" />
               <span>
-                {subitemAtual ? (
+                {subitemEfetivo ? (
                   <>
-                    <span className="text-white font-medium">{subitemAtual.nome}</span>
+                    <span className="text-white font-medium">{subitemEfetivo.nome}</span>
                     {" - "}
-                    {subitemAtual.tempo_congelamento}min | {subitemAtual.consumo_kwh_kg} kWh/kg
+                    {subitemEfetivo.tempo_congelamento}min | {subitemEfetivo.consumo_kwh_kg} kWh/kg
+                    {!subitemAtual && subitensDisponiveis.length === 1 && (
+                      <span className="text-cyan-400/70"> {" "} (subitem unico aplicado automaticamente)</span>
+                    )}
                   </>
                 ) : (
                   <>
@@ -331,7 +332,6 @@ export function TunnelCard() {
           </div>
         )}
 
-        {/* Botao Calcular */}
         <Button
           onClick={calcular}
           disabled={!categoriaId || !quantidade || isCalculating}
@@ -349,7 +349,6 @@ export function TunnelCard() {
           )}
         </Button>
 
-        {/* Resultado */}
         {showResult && resultado && (
           <div className="mt-4 p-4 rounded-lg bg-cyan-500/10 border border-cyan-500/30 space-y-3 animate-bounce-in">
             <div className="flex items-center gap-2 text-emerald-400 text-sm mb-2">
@@ -376,7 +375,7 @@ export function TunnelCard() {
             </div>
             <div className="pt-2 border-t border-white/10 text-sm text-muted-foreground">
               <span className="text-foreground font-medium">
-                {subitemAtual ? `${categoriaAtual?.nome} - ${subitemAtual.nome}` : categoriaAtual?.nome}
+                {subitemEfetivo ? `${categoriaAtual?.nome} - ${subitemEfetivo.nome}` : categoriaAtual?.nome}
               </span>
               {item && ` | ${item}`} | {quantidade} kg
             </div>
@@ -399,8 +398,7 @@ export function TunnelCard() {
                 </>
               )}
             </Button>
-            
-            {/* Mensagem sobre IA */}
+
             <div className="mt-4 p-3 bg-gradient-to-r from-blue-600/20 to-cyan-600/20 rounded-lg border border-blue-500/30 animate-fade-in">
               <p className="text-sm text-cyan-200 text-center">
                 <span className="text-cyan-400 font-semibold">Tunel de congelamento com IA</span> reduz em ate{" "}
