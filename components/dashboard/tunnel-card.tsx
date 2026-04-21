@@ -143,17 +143,18 @@ export function TunnelCard() {
     await new Promise(resolve => setTimeout(resolve, 300))
 
     const qtd = parseFloat(quantidade)
-    let tempo: number
     let consumoKwhKg: number
 
     // Usa valores do subitem se selecionado, senao usa da categoria
     if (subitemAtual) {
-      tempo = subitemAtual.tempo_congelamento
       consumoKwhKg = subitemAtual.consumo_kwh_kg
     } else {
-      tempo = categoriaAtual.tempo_base
       consumoKwhKg = categoriaAtual.fator
     }
+
+    // Calculo do tempo por interpolacao linear
+    // Para 100 kg = 35 min, para 500 kg = 60 min
+    const tempo = Math.round(35 + ((qtd - 100) * (60 - 35) / (500 - 100)))
 
     const consumo = consumoKwhKg * qtd
 

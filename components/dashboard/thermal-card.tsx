@@ -64,12 +64,12 @@ const THERMAL_TABLES: Record<string, Record<number, number>> = {
 }
 
 const TIPO_LABELS: Record<string, string> = {
-  carnes: "Carnes",
-  congelados: "Congelados",
-  laticinios: "Laticínios",
-  frios: "Frios",
-  preparo_carnes: "Preparo de Carnes",
-  preparo_diversos: "Preparo Diversos",
+  carnes: "Camara de carnes",
+  congelados: "Camara de congelados",
+  laticinios: "Camara de laticinios",
+  frios: "Camara de frios",
+  preparo_carnes: "Area de preparo para carnes",
+  preparo_diversos: "Area de preparo para diversos",
 }
 
 // Função de interpolação linear
