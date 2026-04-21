@@ -271,7 +271,15 @@ export function CompressorCard() {
           </div>
         </div>
 
-        <div className="animate-fade-in relative" style={{ animationDelay: "0.2s" }}>
+        {/* Overlay para fechar dropdown - DEVE vir ANTES do dropdown */}
+        {isDropdownOpen && (
+          <div 
+            className="fixed inset-0 z-40" 
+            onClick={() => setIsDropdownOpen(false)} 
+          />
+        )}
+
+        <div className="animate-fade-in relative z-50" style={{ animationDelay: "0.2s" }}>
           <label className="block text-sm text-blue-300 mb-2">
             Adicionar Compressor
             <span className={`ml-1 ${selectedCompressors.length >= 6 ? "text-orange-400" : ""}`}>
@@ -279,10 +287,9 @@ export function CompressorCard() {
             </span>
           </label>
 
-          <div className="flex gap-2 relative z-50">
-            <div className="flex-1 relative">
+           <div className="flex-1 relative">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 pointer-events-none" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-400 pointer-events-none z-10" />
                 <input
                   type="text"
                   value={searchTerm}
@@ -295,26 +302,50 @@ export function CompressorCard() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault()
-                      addCompressor()
+                      // Se tem selecao, adiciona
+                      if (currentSelection) {
+                        addCompressor()
+                      } 
+                      // Se digitou e so tem 1 resultado, seleciona e adiciona
+                      else if (filteredCompressores.length === 1) {
+                        const comp = filteredCompressores[0]
+                        setCurrentSelection(comp.id)
+                        setSearchTerm(comp.modelo)
+                        setIsDropdownOpen(false)
+                        // Adiciona apos setar o estado
+                        setTimeout(() => {
+                          if (selectedCompressors.length < 6 && !selectedCompressors.includes(comp.id)) {
+                            setSelectedCompressors((prev) => [...prev, comp.id])
+                            setJustAdded(comp.id)
+                            setTimeout(() => setJustAdded(null), 500)
+                            setCurrentSelection("")
+                            setSearchTerm("")
+                            showToast(`${comp.modelo} adicionado`, "info")
+                          }
+                        }, 0)
+                      }
+                    }
+                    if (e.key === "Escape") {
+                      setIsDropdownOpen(false)
                     }
                   }}
                   disabled={selectedCompressors.length >= 6}
                   placeholder="Digite ou selecione o modelo do compressor"
-                  className="w-full pl-10 pr-10 py-2 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all duration-300 placeholder:text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full pl-10 pr-10 py-2 bg-slate-900/80 border border-blue-500/30 rounded-lg text-white text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400/50 transition-all duration-300 placeholder:text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed relative z-10"
                 />
 
                 <button
                   type="button"
                   onClick={() => setIsDropdownOpen((prev) => !prev)}
                   disabled={selectedCompressors.length >= 6}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-blue-400 hover:text-blue-300 disabled:opacity-50"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-blue-400 hover:text-blue-300 disabled:opacity-50 z-10"
                 >
                   <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
                 </button>
               </div>
 
               {isDropdownOpen && selectedCompressors.length < 6 && (
-                <div className="absolute z-50 w-full mt-1 max-h-56 overflow-y-auto bg-slate-900 border border-blue-500/30 rounded-lg shadow-lg">
+                <div className="absolute left-0 right-0 z-[60] w-full mt-1 max-h-56 overflow-y-auto bg-slate-900 border border-blue-500/30 rounded-lg shadow-xl">
                   {filteredCompressores.length === 0 ? (
                     <div className="px-3 py-2 text-sm text-slate-400">
                       {searchTerm ? "Nenhum modelo encontrado" : "Nenhum disponível com esses filtros"}
@@ -324,12 +355,15 @@ export function CompressorCard() {
                       <button
                         key={comp.id}
                         type="button"
-                        onClick={() => {
-                          setCurrentSelection(String(comp.id))
+                        onMouseDown={(e) => {
+                          // Usar onMouseDown em vez de onClick para evitar blur do input
+                          e.preventDefault()
+                          e.stopPropagation()
+                          setCurrentSelection(comp.id)
                           setSearchTerm(comp.modelo)
                           setIsDropdownOpen(false)
                         }}
-                        className="w-full px-3 py-2 text-left text-sm hover:bg-blue-500/20 transition-colors flex items-center justify-between gap-3"
+                        className="w-full px-3 py-2.5 text-left text-sm hover:bg-blue-500/30 active:bg-blue-500/40 transition-colors flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <div className="min-w-0">
                           <div className="text-white font-medium truncate">{comp.modelo}</div>
@@ -349,18 +383,32 @@ export function CompressorCard() {
 
             <button
               type="button"
-              onClick={addCompressor}
-              disabled={selectedCompressors.length >= 6}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                // Se nao tem selecao mas tem 1 resultado na busca, usa ele
+                if (!currentSelection && filteredCompressores.length === 1) {
+                  const comp = filteredCompressores[0]
+                  if (selectedCompressors.length < 6 && !selectedCompressors.includes(comp.id)) {
+                    setSelectedCompressors((prev) => [...prev, comp.id])
+                    setJustAdded(comp.id)
+                    setTimeout(() => setJustAdded(null), 500)
+                    setCurrentSelection("")
+                    setSearchTerm("")
+                    setIsDropdownOpen(false)
+                    showToast(`${comp.modelo} adicionado`, "info")
+                  }
+                } else {
+                  addCompressor()
+                }
+              }}
+              disabled={(!currentSelection && filteredCompressores.length !== 1) || selectedCompressors.length >= 6}
               className="p-2 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:cursor-not-allowed rounded-lg transition-all duration-300 hover:scale-105 active:scale-95"
             >
               <Plus className="w-5 h-5 text-white" />
             </button>
           </div>
         </div>
-
-        {isDropdownOpen && (
-          <div className="fixed inset-0 z-40" onClick={() => setIsDropdownOpen(false)} />
-        )}
 
         {selectedCompressorObjects.length > 0 && (
           <div className="space-y-2 animate-fade-in">
