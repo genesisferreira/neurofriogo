@@ -404,7 +404,7 @@ export function TunnelCard() {
             <div className="mt-4 p-3 bg-gradient-to-r from-blue-600/20 to-cyan-600/20 rounded-lg border border-blue-500/30 animate-fade-in">
               <p className="text-sm text-cyan-200 text-center">
                 <span className="text-cyan-400 font-semibold">Tunel de congelamento com IA</span> reduz em ate{" "}
-                <span className="text-orange-400 font-bold">30%</span> o tempo de congelamento
+                <span className="text-orange-400 font-bold">40%</span> o consumo energético
               </p>
             </div>
           </div>
