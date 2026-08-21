@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import { HistoryProvider } from '@/contexts/history-context'
 import { AuthProvider } from '@/contexts/auth-context'
 import { ToastProvider } from '@/components/ui/toast-notification'
@@ -77,7 +78,12 @@ export default function RootLayout({
         </AuthProvider>
 
         <ServiceWorkerRegister />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {process.env.NODE_ENV === 'production' && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   )
